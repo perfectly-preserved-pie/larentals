@@ -10,6 +10,8 @@ import pandas as pd
 import pytest
 from loguru import logger
 
+from functions import dataframe_utils as frames
+from functions import webscraping_utils as scraping
 from functions.dataframe_utils import (
     merge_listing_dataframes,
     normalize_reported_inactive_flags,
@@ -35,6 +37,34 @@ from functions.listing_pipeline_checkpoint import (
     address_fingerprint,
     photo_fingerprint,
 )
+
+
+@pytest.mark.parametrize("recovered", [True, False])
+def test_inactive_cleanup_retries_listing_after_agency_cooldown(monkeypatch, recovered):
+    """A paused Agency lookup must be retried before cleanup can advance."""
+    blocked = scraping.HostCircuitOpen("paused")
+    response = Mock(status_code=200)
+    response.json.return_value = {"Status": "Leased"}
+    agency = Mock(side_effect=[blocked, response if recovered else blocked])
+    pause = Mock(return_value=900.0)
+    clock = Mock(wraps=frames.time)
+    clock.sleep = Mock()
+    monkeypatch.setattr(frames, "time", clock)
+    monkeypatch.setattr(frames, "agency_circuit_pause_remaining", pause)
+    monkeypatch.setattr(scraping, "get_with_backoff", agency)
+    monkeypatch.delenv("RENTCAST_API_KEY", raising=False)
+    source = pd.DataFrame({"mls_number": ["MLS-1"], "listing_url": [""]})
+
+    if recovered:
+        assert remove_inactive_listings(source, "lease").empty
+    else:
+        with pytest.raises(scraping.HostCircuitOpen, match="still unavailable"):
+            remove_inactive_listings(source, "lease")
+
+    clock.sleep.assert_called_once_with(900.0)
+    first_call, retry_call = agency.call_args_list
+    assert first_call == retry_call
+    assert first_call.args[0].endswith("/detail/clr/MLS-1")
 
 
 class RecordingS3Client:

@@ -1,5 +1,6 @@
 from functions.mls_image_processing_utils import imagekit_transform
 from functions.webscraping_utils import (
+    agency_circuit_pause_remaining,
     check_expired_listing_bhhs,
     check_expired_listing_rentcast,
     check_expired_listing_theagency,
@@ -175,7 +176,10 @@ def _check_listing_inactive_sources(
     do not consume a metered API allowance. RentCast is only used when enabled
     and the MLS-backed sources cannot determine a status.
     Forwarding Agency detail objects lets the caller fill missing subtypes
-    without issuing another request for the same listing.
+    without issuing another request for the same listing. If the fallbacks
+    leave an open Agency circuit as the blocker, wait once and retry the same
+    listing. A failed recovery stops staging so a later run can resume from
+    completed checkpoints.
 
     Args:
         url: Saved public listing URL, if one is available.
@@ -186,21 +190,24 @@ def _check_listing_inactive_sources(
 
     Returns:
         The nullable inactive flag and a label describing the checked sources.
+
+    Raises:
+        HostCircuitOpen: The Agency circuit reopened before status could be resolved.
     """
     checked: list[str] = []
     result: bool | None = None
+    agency_blocked = False
     agency_options = {"on_detail": on_agency_detail} if on_agency_detail is not None else {}
 
     if _url_hostname_matches(url, "bhhscalifornia.com"):
         checked.append("BHHS")
         result = check_expired_listing_bhhs(url, mls_number)
-    elif _url_hostname_matches(url, "theagencyre.com"):
+    if result is None:
         checked.append("The Agency")
-        result = check_expired_listing_theagency(url, mls_number, **agency_options)
-
-    if result is None and "The Agency" not in checked:
-        checked.append("The Agency")
-        result = check_expired_listing_theagency(url, mls_number, **agency_options)
+        try:
+            result = check_expired_listing_theagency(url, mls_number, **agency_options)
+        except HostCircuitOpen:
+            agency_blocked = True
 
     if result is None and os.getenv("RENTCAST_API_KEY"):
         checked.append("RentCast")
@@ -210,6 +217,22 @@ def _check_listing_inactive_sources(
             mls_number,
             listing_type,
         )
+
+    if result is None and agency_blocked:
+        pause = agency_circuit_pause_remaining()
+        logger.warning(
+            f"[{listing_type}] Agency status checks paused for "
+            f"{_format_duration(pause)}; retrying MLS {mls_number} after cooldown."
+        )
+        time.sleep(pause)
+        checked.append("The Agency retry")
+        try:
+            result = check_expired_listing_theagency(url, mls_number, **agency_options)
+        except HostCircuitOpen as error:
+            raise HostCircuitOpen(
+                f"[{listing_type}] Agency status checks still unavailable after "
+                f"cooldown for MLS {mls_number}; resume from the listing checkpoint."
+            ) from error
 
     return result, "→".join(checked) or "none"
 
@@ -231,7 +254,8 @@ def remove_inactive_listings(
     the database.
     Missing subtypes are recovered from the same Agency status responses and
     checkpointed, so older inventory can be backfilled without duplicate HTTP
-    requests. Cached status checks also restore any saved subtype.
+    requests. Cached status checks also restore any saved subtype. Unknown
+    statuses are retained and counted separately from confirmed active rows.
 
     Args:
         df: Dataframe to remove inactive listings.
@@ -240,9 +264,13 @@ def remove_inactive_listings(
         source_file_hash: Fingerprint identifying the source listing file.
 
     Returns:
-        The updated inactive listings dataframe.
+        Listings without a confirmed inactive status.
+
+    Raises:
+        HostCircuitOpen: Cleanup could not resume after the Agency cooldown.
     """
     to_delete = []
+    unknown_count = 0
     total_rows = len(df)
     started_at = time.monotonic()
     if "subtype" in df.columns:
@@ -325,6 +353,8 @@ def remove_inactive_listings(
 
         if inactive:
             to_delete.append(mls)
+        if check_result is None:
+            unknown_count += 1
 
         elapsed = time.monotonic() - started_at
         remaining = elapsed / position * (total_rows - position)
@@ -347,7 +377,9 @@ def remove_inactive_listings(
     logger.info(
         f"Finished checking {total_rows} {table_name} listings in "
         f"{_format_duration(time.monotonic() - started_at)}; "
-        f"removed {len(to_delete)} inactive listings."
+        f"removed {len(to_delete)} inactive listings, "
+        f"confirmed {total_rows - len(to_delete) - unknown_count} active, "
+        f"kept {unknown_count} with unknown status."
     )
     return df_clean
 

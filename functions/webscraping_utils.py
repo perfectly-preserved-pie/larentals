@@ -25,6 +25,7 @@ MAX_RETRY_ATTEMPTS = 5
 MAX_RETRY_DELAY_SECONDS = 120.0
 TRANSPORT_FAILURE_THRESHOLD = 3
 HOST_CIRCUIT_OPEN_SECONDS = 15 * 60.0
+AGENCY_SEARCH_HOST = "search-service.idcrealestate.com"
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 _rate_limit_lock = threading.Lock()
 _next_request_at: dict[str, float] = {}
@@ -103,6 +104,16 @@ def _set_cooldown(host: str, delay: float) -> None:
         _cooldown_until[host] = max(
             _cooldown_until.get(host, 0.0), time.monotonic() + delay
         )
+
+
+def agency_circuit_pause_remaining() -> float:
+    """Return the remaining Agency cooldown in seconds, or zero if it can be probed.
+
+    Bulk status checks use the deadline to retry an unresolved listing without
+    sending traffic while the shared request circuit is open.
+    """
+    with _rate_limit_lock:
+        return max(0.0, _circuit_open_until.get(AGENCY_SEARCH_HOST, 0.0) - time.monotonic())
 
 
 def _raise_if_circuit_open(host: str) -> None:
@@ -407,9 +418,12 @@ def check_expired_listing_theagency(
 
     Returns:
         True if the listing is inactive, False if active, or None if unknown.
+
+    Raises:
+        HostCircuitOpen: The request circuit blocked the status lookup.
     """
     board_code = _agency_board_code(listing_url, board_code)
-    base_url = "https://search-service.idcrealestate.com/api/property/en_US/d4"
+    base_url = f"https://{AGENCY_SEARCH_HOST}/api/property/en_US/d4"
     headers = _agency_headers()
 
     try:
@@ -447,10 +461,7 @@ def check_expired_listing_theagency(
         return result
 
     except HostCircuitOpen:
-        logger.debug(
-            f"Skipping Agency expiration check for MLS {mls_number}; "
-            "host circuit is open."
-        )
+        raise
     except requests.HTTPError as error:
         code = error.response.status_code if error.response is not None else "Unknown"
         logger.error(f"HTTP {code} error for MLS {mls_number}: {error}")
@@ -843,7 +854,7 @@ def fetch_agency_detail(mls_number: str, listing_url: str | None = None) -> dict
     """
     board = _agency_board_code(listing_url or "", "clr")
     response = get_with_backoff(
-        f"https://search-service.idcrealestate.com/api/property/en_US/d4/detail/{board}/{mls_number}",
+        f"https://{AGENCY_SEARCH_HOST}/api/property/en_US/d4/detail/{board}/{mls_number}",
         headers=_agency_headers(),
     )
     response.raise_for_status()
