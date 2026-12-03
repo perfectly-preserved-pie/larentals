@@ -872,3 +872,38 @@ def test_geocode_place_cached_rejects_candidates_from_wrong_requested_city(
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("district", "matches"),
+    [("North Hollywood", True), ("West Hollywood", False)],
+)
+def test_geocode_place_cached_matches_neighborhood_council_district(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, district: str, matches: bool
+) -> None:
+    """Accept the district label only when its neighborhood matches the query.
+
+    Nominatim uses the council district label for some street-level results.
+    """
+    payload = [
+        {
+            "lat": "34.158",
+            "lon": "-118.366",
+            "display_name": (
+                f"4824, Craner Avenue, {district} Neighborhood Council District, "
+                "Los Angeles, California, 91601, United States"
+            ),
+        }
+    ]
+    monkeypatch.setattr(
+        geocoding.requests,
+        "get",
+        lambda *_args, **_kwargs: FakeNominatimResponse(payload),
+    )
+
+    result = geocoding.geocode_place_cached(
+        "4824 Craner Ave, North Hollywood, CA 91601",
+        cache_path=tmp_path / "place_cache.json",
+    )
+
+    assert (result is not None) is matches

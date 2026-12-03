@@ -192,7 +192,8 @@ def _query_requested_locality(query: str) -> str | None:
 def _normalize_locality_name(value: object) -> str:
     """Normalize Nominatim locality labels for exact comparisons.
 
-    Consistent locality labels make source aliases comparable without changing their displayed spelling.
+    Nominatim can append a neighborhood council district label to a Los Angeles
+    neighborhood. Remove that suffix so the neighborhood still matches exactly.
 
     Args:
         value: Raw city or locality label returned by the geocoder.
@@ -203,8 +204,9 @@ def _normalize_locality_name(value: object) -> str:
     normalized = _normalize_comparison_text(str(value or ""))
     for prefix in ("city of ", "town of ", "village of "):
         if normalized.startswith(prefix):
-            return normalized[len(prefix):]
-    return normalized
+            normalized = normalized[len(prefix):]
+            break
+    return normalized.removesuffix(" neighborhood council district")
 
 
 def _candidate_matches_requested_locality(

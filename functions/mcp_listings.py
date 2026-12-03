@@ -622,6 +622,8 @@ def search_listings(
     sort: SortOrder = "newest",
     page: int = 1,
     page_size: int = 10,
+    *,
+    area: str | None = None,
 ) -> ListingSearchResult:
     """Search current Los Angeles-area lease or for-sale listings.
 
@@ -630,6 +632,8 @@ def search_listings(
     property details, listing date, location, and source URL.
 
     Use ``location`` for a city, ZIP code, neighborhood, or address fragment.
+    Clients that send ``area`` can use it as an alias. If both fields are
+    supplied, they must describe the same search text.
     ``min_price`` and ``max_price`` mean monthly rent for lease searches and
     sale price for buy searches. ``furnished`` is lease-only. ``min_lot_size``,
     ``max_hoa_fee``, and ``senior_community`` are buy-only. ``listed_after``
@@ -656,10 +660,18 @@ def search_listings(
         sort: Requested field and direction used to order search results.
         page: One-based result page number.
         page_size: Listings per page, from 1 to 100; defaults to 10.
+        area: Compatibility alias for the location search text.
 
     Returns:
         The matching listings and pagination metadata.
     """
+    if area is not None:
+        area = _optional_text(area, field_name="area")
+        location = _optional_text(location, field_name="location")
+        if location and area and location.casefold() != area.casefold():
+            raise ValueError("location and area must match when both are supplied.")
+        location = location or area
+
     return search_listings_in_database(
         DEFAULT_DB_PATH,
         listing_type=listing_type,

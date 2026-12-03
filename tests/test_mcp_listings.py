@@ -459,6 +459,7 @@ def test_mcp_exposes_one_tool_supporting_lease_and_buy(listing_db: Path) -> None
     ]
     tool_schema = tools_payload["result"]["tools"][0]["inputSchema"]
     assert tool_schema["properties"]["listing_type"]["enum"] == ["lease", "buy"]
+    assert {"location", "area"} <= tool_schema["properties"].keys()
     assert "listing_type" in tool_schema["required"]
     assert "load_lease_geojson" not in json.dumps(tools_payload)
     assert "load_buy_geojson" not in json.dumps(tools_payload)
@@ -520,16 +521,22 @@ def test_mcp_exposes_one_tool_supporting_lease_and_buy(listing_db: Path) -> None
     assert buy_result["total_results"] == 1
 
 
-def test_modern_mcp_calls_listing_tool_without_a_session(listing_db: Path) -> None:
+@pytest.mark.parametrize(
+    ("location_arguments", "has_conflict"),
+    [
+        ({"location": "Pasadena"}, False),
+        ({"area": "Pasadena"}, False),
+        ({"location": "Pasadena", "area": " pasadena "}, False),
+        ({"location": "Pasadena", "area": "Santa Monica"}, True),
+    ],
+)
+def test_modern_mcp_calls_listing_tool_without_a_session(
+    listing_db: Path, location_arguments: dict[str, str], has_conflict: bool
+) -> None:
     """Invoke the real listing tool over the stateless 2026-07-28 transport.
 
-    A modern request should search listings through stateless dispatch.
-
-    Args:
-        listing_db: Temporary listing database supplied by the pytest fixture.
-
-    Returns:
-        None.
+    The compatibility alias must work through tool dispatch and reject ambiguous
+    searches when clients supply conflicting filters.
     """
     configure_listings_mcp()
     app = Dash(__name__, enable_mcp=True)
@@ -551,6 +558,7 @@ def test_modern_mcp_calls_listing_tool_without_a_session(listing_db: Path) -> No
                     "arguments": {
                         "listing_type": "buy",
                         "max_price": 800_000,
+                        **location_arguments,
                     },
                 },
             },
@@ -558,15 +566,20 @@ def test_modern_mcp_calls_listing_tool_without_a_session(listing_db: Path) -> No
 
     payload = response.get_json()
     result = payload["result"]
-    listing_result = result["structuredContent"]["result"]
     assert response.status_code == 200
     assert response.headers.get("Mcp-Session-Id") is None
     assert result["resultType"] == "complete"
+    if has_conflict:
+        assert result["isError"] is True
+        assert "location and area must match" in result["content"][0]["text"]
+        return
     assert result["isError"] is False
     assert "ttlMs" not in result
     assert "cacheScope" not in result
     assert "io.modelcontextprotocol/serverInfo" in result["_meta"]
+    listing_result = result["structuredContent"]["result"]
     assert listing_result["listing_type"] == "buy"
+    assert listing_result["applied_filters"]["location"] == "Pasadena"
     assert listing_result["total_results"] == 1
 
 
