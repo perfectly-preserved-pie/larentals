@@ -405,20 +405,19 @@ def _build_truncation_notice(truncated: dict[str, Any]) -> Any:
 
 
 def _build_detail_status_notice(detail_status: dict[str, Any]) -> Any:
-    """Render source timing for full-record and aggregate-only snapshots.
+    """Explain when the records display falls back to aggregate data.
 
-    The full local snapshot is labeled with its download time; older aggregate-only
-    fallbacks retain their availability notice.
+    The notice explains why individual records are unavailable and includes the
+    aggregate snapshot timestamp when available.
 
     Args:
         detail_status: Source timing and availability metadata for record details.
 
     Returns:
-        The constructed detail status notice.
+        A notice for aggregate-only data, or None when individual records are available.
     """
     if detail_status.get("source_mode") == "local_snapshot":
-        downloaded = str(detail_status.get("snapshot_generated_at") or "")[:10]
-        return html.Div(f"Housing Department dataset downloaded {downloaded}. Source datasets are updated quarterly.", className="lahd-records-notice")
+        return None
     if detail_status.get("live_records_available") is not False:
         return None
 
