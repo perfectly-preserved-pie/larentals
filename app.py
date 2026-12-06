@@ -187,8 +187,9 @@ def enforce_public_page_routes() -> Response | None:
   Dash has a catch-all for browser pages, so Flask can otherwise serve HTML
   with a success status for missing discovery files or mistyped links. Explicit
   routes such as the MCP transport, health, and static assets bypass this check.
-  Trailing slashes redirect only to registered local pages. Query escapes are
-  preserved so canonicalizing the path keeps filters and other URL parameters.
+  A trailing-slash request selects a redirect path from the page registry.
+  Set the local destination before appending the encoded query so filters
+  survive canonicalization without letting request data determine the path.
 
   Returns:
       A canonical redirect for a trailing slash, or None to continue routing.
@@ -201,22 +202,21 @@ def enforce_public_page_routes() -> Response | None:
   page_paths = {"/mcp", *get_public_page_paths(dash.page_registry)}
   if request.path in page_paths:
     return None
-  canonical_path = request.path.rstrip("/")
-  if canonical_path in page_paths:
-    query = quote_from_bytes(
-      request.query_string.replace(b"\\", b""), safe="!$&'()*+,/:;=?@%[]"
-    )
-    target = canonical_path + ("?" + query if query else "")
-    parsed = urlsplit(target)
-    if (
-      target.startswith("/")
-      and not target.startswith("//")
-      and not parsed.scheme
-      and not parsed.netloc
-      and parsed.path == canonical_path
-    ):
-      return redirect(target, code=308)
-  abort(404)
+  requested_path = request.path.rstrip("/")
+  canonical_path = next((path for path in page_paths if path == requested_path), None)
+  if canonical_path is None or not canonical_path.startswith("/") or canonical_path.startswith("//"):
+    abort(404)
+  parsed = urlsplit(canonical_path)
+  if parsed.netloc or parsed.path != canonical_path or "\\" in canonical_path:
+    abort(404)
+
+  response = redirect(canonical_path, code=308)
+  query = quote_from_bytes(
+    request.query_string.replace(b"\\", b""), safe="!$&'()*+,/:;=?@%[]"
+  )
+  if query:
+    response.headers["Location"] = f"{response.headers['Location']}?{query}"
+  return response
 
 
 @server.after_request
