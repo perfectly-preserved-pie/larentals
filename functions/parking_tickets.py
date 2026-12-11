@@ -6,7 +6,7 @@ from typing import Any, TypeAlias, TypedDict
 import gzip
 import math
 import os
-import orjson
+import meteorjson
 import re
 import requests
 import time
@@ -161,11 +161,11 @@ def load_local_parking_tickets_heat_geojson() -> GeoJsonDict | None:
 
     try:
         with gzip.open(artifact_path, "rb") as artifact_file:
-            payload = orjson.loads(artifact_file.read())
+            payload = meteorjson.loads(artifact_file.read())
     except OSError as exc:
         logger.warning(f"Failed reading parking tickets artifact from {artifact_path}: {exc}")
         return None
-    except orjson.JSONDecodeError as exc:
+    except meteorjson.JSONDecodeError as exc:
         logger.warning(f"Failed decoding parking tickets artifact at {artifact_path}: {exc}")
         return None
 
@@ -207,7 +207,7 @@ def write_local_parking_tickets_heat_geojson(
     artifact_path = (output_path or PARKING_TICKETS_LOCAL_ARTIFACT_PATH).resolve()
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     logger.info(f"Wrote parking tickets heatmap artifact to {artifact_path}.")
     return artifact_path

@@ -1,6 +1,6 @@
 [project]
 name        = "WhereToLive.LA"
-version     = "1.6.1"
+version     = "1.6.2"
 description = "An interactive map of available rentals and for-sale properties in Los Angeles County. Updated weekly."             
 readme      = "README.md"
 license     = { text = "All rights reserved" }
@@ -26,9 +26,10 @@ dependencies = [
   "gunicorn>=27.0.1,<27.1",
   "imagekitio~=5.13.0",
   "loguru>=0.8.0,<0.9.0",
+  # Plotly discovers its optional fast JSON encoder through the orjson import.
+  "meteorjson[orjson]>=3.13.0,<3.14.0",
   "numpy~=2.5.5",
   "openpyxl~=3.1.5",
-  "orjson>=3.13.0,<3.14.0",
   "pandas~=3.1.1",
   "protobuf>=7.36.2,<7.37.0",
   "pyarrow>=26.0.1,<26.1.0",

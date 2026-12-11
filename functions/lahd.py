@@ -12,7 +12,7 @@ import re
 import time
 
 from loguru import logger
-import orjson
+import meteorjson
 import requests
 from functions.lahd_snapshot import read_records_snapshot
 from shapely.geometry import Point, shape
@@ -248,11 +248,11 @@ def load_local_lahd_property_heat_geojson() -> GeoJsonDict | None:
 
     try:
         with gzip.open(artifact_path, "rb") as artifact_file:
-            payload = orjson.loads(artifact_file.read())
+            payload = meteorjson.loads(artifact_file.read())
     except OSError as exc:
         logger.warning(f"Failed reading LAHD property heatmap artifact from {artifact_path}: {exc}")
         return None
-    except orjson.JSONDecodeError as exc:
+    except meteorjson.JSONDecodeError as exc:
         logger.warning(f"Failed decoding LAHD property heatmap artifact at {artifact_path}: {exc}")
         return None
 
@@ -294,7 +294,7 @@ def write_local_lahd_property_heat_geojson(
     artifact_path = (output_path or LAHD_LOCAL_ARTIFACT_PATH).resolve()
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     logger.info(f"Wrote LAHD property heatmap artifact to {artifact_path}.")
     return artifact_path
@@ -340,7 +340,7 @@ def write_local_lahd_property_lookup(
     artifact_path = (output_path or LAHD_LOCAL_LOOKUP_ARTIFACT_PATH).resolve()
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     logger.info(f"Wrote LAHD property lookup artifact to {artifact_path}.")
     return artifact_path
@@ -1298,8 +1298,8 @@ def _load_la_city_boundary(
 
     path = Path(boundary_path)
     try:
-        payload = orjson.loads(path.read_bytes())
-    except (OSError, orjson.JSONDecodeError) as exc:
+        payload = meteorjson.loads(path.read_bytes())
+    except (OSError, meteorjson.JSONDecodeError) as exc:
         logger.warning(f"Failed loading City of Los Angeles boundary from {path}: {exc}")
         return None
 
@@ -1390,8 +1390,8 @@ def _load_geocode_cache(cache_path: Path) -> dict[str, JsonDict]:
     if not cache_path.exists():
         return {}
     try:
-        payload = orjson.loads(cache_path.read_bytes())
-    except (OSError, orjson.JSONDecodeError) as exc:
+        payload = meteorjson.loads(cache_path.read_bytes())
+    except (OSError, meteorjson.JSONDecodeError) as exc:
         logger.warning(f"Failed reading LAHD geocode cache at {cache_path}: {exc}")
         return {}
     return payload if isinstance(payload, dict) else {}
@@ -1410,7 +1410,7 @@ def _write_geocode_cache(cache_path: Path, cache: dict[str, JsonDict]) -> None:
         None.
     """
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    cache_path.write_bytes(orjson.dumps(cache, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS))
+    cache_path.write_bytes(meteorjson.dumps(cache, option=meteorjson.OPT_INDENT_2 | meteorjson.OPT_SORT_KEYS))
 
 
 def _cache_key_for_record(record: LahdPropertyAggregate) -> str:
@@ -1816,8 +1816,8 @@ def _load_lahd_listing_lookup(
 
     try:
         with gzip.open(path, "rb") as artifact_file:
-            payload = orjson.loads(artifact_file.read())
-    except (OSError, orjson.JSONDecodeError) as exc:
+            payload = meteorjson.loads(artifact_file.read())
+    except (OSError, meteorjson.JSONDecodeError) as exc:
         logger.warning(f"Failed loading LAHD listing lookup from {path}: {exc}")
         return {"records": [], "address_index": {}, "directionless_index": {}, "apn_index": {}, "metadata": {}}
 

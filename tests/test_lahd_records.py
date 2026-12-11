@@ -2,7 +2,7 @@ import gzip
 from collections.abc import Callable
 from pathlib import Path
 
-import orjson
+import meteorjson
 import pytest
 import requests
 
@@ -328,7 +328,7 @@ def test_lahd_listing_rejects_neighboring_street_number(tmp_path: Path) -> None:
         "metadata": {"generated_at": "2026-05-27T17:09:54Z"},
     }
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     lahd._load_lahd_listing_lookup.cache_clear()
     try:
@@ -369,7 +369,7 @@ def test_lahd_listing_prefers_unique_address_with_missing_direction_over_wrong_c
         ],
     }
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     lahd._load_lahd_listing_lookup.cache_clear()
     try:
@@ -416,7 +416,7 @@ def test_lahd_listing_does_not_guess_missing_direction_when_ambiguous(tmp_path: 
          "3920 E MARATHON ST, Los Angeles, CA 90029", "5538007029", "", ""],
     ]}
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     lahd._load_lahd_listing_lookup.cache_clear()
     try:
@@ -454,7 +454,7 @@ def test_lahd_listing_rejects_shared_address_with_multiple_apns(tmp_path: Path) 
          "123 S FIGUEROA ST, Los Angeles, CA 90012", "5151001033", "", ""],
     ]}
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     lahd._load_lahd_listing_lookup.cache_clear()
     try:
@@ -491,7 +491,7 @@ def test_lahd_listing_uses_zip_to_separate_identical_street_addresses(tmp_path: 
          "704 S PACIFIC AVE, VENICE, CA 90291", "4286015003", "", ""],
     ]}
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     lahd._load_lahd_listing_lookup.cache_clear()
     try:

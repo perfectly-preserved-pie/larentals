@@ -8,7 +8,7 @@ import re
 import tempfile
 from typing import Any
 
-import orjson
+import meteorjson
 import requests
 
 from functions.data_paths import LAHD_RECORDS_SNAPSHOT_PATH
@@ -53,7 +53,7 @@ def refresh_records_snapshot(output: Path = LAHD_RECORDS_SNAPSHOT_PATH) -> bool:
     revisions = {kind: source_metadata(dataset) for kind, dataset in DATASETS.items()}
     if output.exists():
         with gzip.open(output, "rb") as source:
-            previous = orjson.loads(source.read())
+            previous = meteorjson.loads(source.read())
         if previous.get("version") == 1 and previous.get("sources") == revisions:
             return False
     snapshot: dict[str, Any] = {"version": 1, "sources": revisions}
@@ -85,7 +85,7 @@ def refresh_records_snapshot(output: Path = LAHD_RECORDS_SNAPSHOT_PATH) -> bool:
     try:
         with temporary_path.open("wb") as destination:
             with gzip.GzipFile(fileobj=destination, mode="wb", mtime=0, filename="") as compressed:
-                compressed.write(orjson.dumps(snapshot, option=orjson.OPT_SORT_KEYS))
+                compressed.write(meteorjson.dumps(snapshot, option=meteorjson.OPT_SORT_KEYS))
         temporary_path.replace(output)
     finally:
         temporary_path.unlink(missing_ok=True)
@@ -107,7 +107,7 @@ def _load_snapshot(path: str, mtime_ns: int) -> dict[str, Any]:
         APN indexes and snapshot metadata.
     """
     with gzip.open(path, "rb") as source:
-        payload = orjson.loads(source.read())
+        payload = meteorjson.loads(source.read())
     if payload.get("version") != 1:
         raise ValueError("Unsupported LAHD records snapshot version")
     indexes = {}

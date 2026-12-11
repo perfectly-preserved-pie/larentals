@@ -11,7 +11,7 @@ import json
 import urllib.request
 
 from loguru import logger
-import orjson
+import meteorjson
 from functions.data_paths import ALPR_CAMERAS_PATH
 
 GeoJsonDict: TypeAlias = dict[str, Any]
@@ -231,7 +231,7 @@ def download_source_payload(url: str) -> tuple[dict[str, str], str, Any]:
         body = response.read()
         digest.update(body)
         source_headers = _interesting_headers(response.headers)
-        payload = orjson.loads(_maybe_decompress_response(body, response.headers))
+        payload = meteorjson.loads(_maybe_decompress_response(body, response.headers))
         return source_headers, digest.hexdigest(), payload
 
 
@@ -495,7 +495,7 @@ def write_local_alpr_camera_geojson(
     artifact_path = (output_path or DEFAULT_ALPR_CAMERA_OUTPUT_PATH).resolve()
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(artifact_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     logger.info(f"Wrote ALPR camera artifact to {artifact_path}.")
     return artifact_path
@@ -607,11 +607,11 @@ def load_local_alpr_camera_geojson(
 
     try:
         with gzip.open(path, "rb") as artifact_file:
-            payload = orjson.loads(artifact_file.read())
+            payload = meteorjson.loads(artifact_file.read())
     except OSError as exc:
         logger.warning(f"Failed reading ALPR camera artifact from {path}: {exc}")
         return None
-    except orjson.JSONDecodeError as exc:
+    except meteorjson.JSONDecodeError as exc:
         logger.warning(f"Failed decoding ALPR camera artifact at {path}: {exc}")
         return None
 

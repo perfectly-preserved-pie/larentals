@@ -1,7 +1,7 @@
 import gzip
 from pathlib import Path
 
-import orjson
+import meteorjson
 
 from functions import rso
 
@@ -80,7 +80,7 @@ def test_lookup_reports_all_or_some_coverage_conservatively(tmp_path: Path) -> N
         ]
     }
     with gzip.open(artifact, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
 
     rso._load_lookup.cache_clear()
     all_covered = rso.lookup_rso_property_for_listing("123 Main St #4", artifact)

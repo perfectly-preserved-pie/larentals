@@ -18,7 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, TypedDict
 
-import orjson
+import meteorjson
 import requests
 
 from functions.data_paths import RSO_PROPERTY_LOOKUP_PATH
@@ -186,8 +186,8 @@ def _load_lookup(artifact_path: str, artifact_mtime_ns: int) -> dict[str, Any]:
     del artifact_mtime_ns
     try:
         with gzip.open(artifact_path, "rb") as artifact_file:
-            payload = orjson.loads(artifact_file.read())
-    except (OSError, orjson.JSONDecodeError) as exc:
+            payload = meteorjson.loads(artifact_file.read())
+    except (OSError, meteorjson.JSONDecodeError) as exc:
         logger.warning("Failed loading RSO lookup artifact from %s: %s", artifact_path, exc)
         return {"records": {}, "metadata": {}}
 
@@ -509,7 +509,7 @@ def refresh_local_rso_property_lookup(output_path: Path = RSO_PROPERTY_LOOKUP_PA
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(output_path, "wb") as artifact_file:
-        artifact_file.write(orjson.dumps(payload))
+        artifact_file.write(meteorjson.dumps(payload))
     _load_lookup.cache_clear()
     logger.info("Wrote %s RSO lookup records to %s in %.2fs.", len(deduplicated), output_path, time.time() - started_at)
     return output_path

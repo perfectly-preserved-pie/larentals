@@ -4,7 +4,7 @@ import gzip
 from pathlib import Path
 from types import SimpleNamespace
 
-import orjson
+import meteorjson
 import pytest
 
 from functions import lahd, lahd_snapshot as snapshot
@@ -60,7 +60,7 @@ def test_complete_snapshot_and_unchanged_revisions(tmp_path: Path, monkeypatch: 
     output = tmp_path / 'lahd.json.gz'
     assert snapshot.refresh_records_snapshot(output)
     with gzip.open(output, 'rb') as source:
-        downloaded = orjson.loads(source.read())
+        downloaded = meteorjson.loads(source.read())
     assert len(downloaded['cases']) == 3
     assert len(downloaded['violations']) == 1
     before = output.read_bytes()
@@ -96,7 +96,7 @@ def test_incomplete_refresh_retains_previous_snapshot(tmp_path: Path, monkeypatc
     """
     output = tmp_path / 'lahd.json.gz'
     with gzip.open(output, 'wb') as destination:
-        destination.write(orjson.dumps({"version": 1, "sources": {}}))
+        destination.write(meteorjson.dumps({"version": 1, "sources": {}}))
     before = output.read_bytes()
     revisions = {dataset: 0 for dataset in snapshot.DATASETS.values()}
 

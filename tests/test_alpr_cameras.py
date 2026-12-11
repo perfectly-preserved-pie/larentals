@@ -1,7 +1,7 @@
 import gzip
 from pathlib import Path
 
-import orjson
+import meteorjson
 import pytest
 
 from functions.alpr_cameras import (
@@ -142,7 +142,7 @@ def test_write_and_load_local_alpr_camera_geojson_round_trips_gzip(tmp_path: Pat
 
     assert written_path == output_path.resolve()
     with gzip.open(output_path, "rb") as artifact_file:
-        assert orjson.loads(artifact_file.read())["metadata"]["title"] == "ALPR Cameras"
+        assert meteorjson.loads(artifact_file.read())["metadata"]["title"] == "ALPR Cameras"
     loaded = load_local_alpr_camera_geojson(output_path)
     assert loaded is not None
     assert loaded["features"][0]["properties"]["brand"] == "Rekor"

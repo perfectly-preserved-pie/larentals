@@ -1,5 +1,6 @@
 from urllib.parse import quote_from_bytes, urlsplit
 
+import _meteorjson_orjson
 from dash import Dash, clientside_callback, ClientsideFunction, Input, Output, dcc
 from api import register_api_routes
 from functions.data_paths import LARENTALS_DB_PATH
@@ -63,6 +64,9 @@ import json
 import os
 import time
 from html import escape
+
+# The production image uses PYTHONPATH, which skips the shim's startup .pth file.
+_meteorjson_orjson.install()
 
 # DMC 3 uses Mantine 9, whose components require React 19.
 dash._dash_renderer._set_react_version("19.2.4")
