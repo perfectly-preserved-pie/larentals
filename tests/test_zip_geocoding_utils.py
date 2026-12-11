@@ -884,6 +884,15 @@ def test_geocode_place_cached_matches_neighborhood_council_district(
     """Accept the district label only when its neighborhood matches the query.
 
     Nominatim uses the council district label for some street-level results.
+
+    Args:
+        monkeypatch: Fixture that supplies a stubbed Nominatim response.
+        tmp_path: Directory for an isolated place cache.
+        district: Neighborhood name in the result's council district label.
+        matches: Whether the result should satisfy the North Hollywood query.
+
+    Returns:
+        None.
     """
     payload = [
         {

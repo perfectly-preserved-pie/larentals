@@ -40,8 +40,20 @@ from functions.listing_pipeline_checkpoint import (
 
 
 @pytest.mark.parametrize("recovered", [True, False])
-def test_inactive_cleanup_retries_listing_after_agency_cooldown(monkeypatch, recovered):
-    """A paused Agency lookup must be retried before cleanup can advance."""
+def test_inactive_cleanup_retries_listing_after_agency_cooldown(
+    monkeypatch: pytest.MonkeyPatch, recovered: bool
+) -> None:
+    """Retry the same listing after the shared Agency cooldown.
+
+    A second circuit failure must stop cleanup before it can skip the listing.
+
+    Args:
+        monkeypatch: Fixture that replaces the real Agency request and clock.
+        recovered: Whether the Agency request succeeds on retry.
+
+    Returns:
+        None.
+    """
     blocked = scraping.HostCircuitOpen("paused")
     response = Mock(status_code=200)
     response.json.return_value = {"Status": "Leased"}

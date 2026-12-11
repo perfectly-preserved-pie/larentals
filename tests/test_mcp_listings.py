@@ -537,6 +537,14 @@ def test_modern_mcp_calls_listing_tool_without_a_session(
 
     The compatibility alias must work through tool dispatch and reject ambiguous
     searches when clients supply conflicting filters.
+
+    Args:
+        listing_db: Fixture database queried by the dispatched tool.
+        location_arguments: Location or compatibility alias fields sent by the client.
+        has_conflict: Whether the supplied fields name different locations.
+
+    Returns:
+        None.
     """
     configure_listings_mcp()
     app = Dash(__name__, enable_mcp=True)

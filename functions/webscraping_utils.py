@@ -111,6 +111,9 @@ def agency_circuit_pause_remaining() -> float:
 
     Bulk status checks use the deadline to retry an unresolved listing without
     sending traffic while the shared request circuit is open.
+
+    Returns:
+        Seconds until another Agency request may be attempted, clamped to zero.
     """
     with _rate_limit_lock:
         return max(0.0, _circuit_open_until.get(AGENCY_SEARCH_HOST, 0.0) - time.monotonic())

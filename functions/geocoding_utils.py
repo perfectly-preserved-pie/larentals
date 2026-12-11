@@ -617,7 +617,7 @@ def fill_missing_location_fields_with_checkpoint(
         zip_column: Dataframe column containing ZIP codes.
 
     Returns:
-        The fill missing location fields with checkpoint dataframe.
+        The input frame with resolved fields and any usable prefetched coordinates.
     """
     # CSV/Excel inputs commonly infer location columns containing numbers and
     # missing values as float64. Geocoded city/ZIP values are text, so make the
@@ -699,8 +699,8 @@ def fill_missing_location_fields_with_checkpoint(
         if zip_missing and _has_text(resolved_zip):
             df.at[row_index, zip_column] = resolved_zip
         if _usable_coordinates(latitude, longitude, max_valid_latitude=35.393528):
-            df.at[row_index, "_prefetched_latitude"] = latitude
-            df.at[row_index, "_prefetched_longitude"] = longitude
+            df.loc[row_index, "_prefetched_latitude"] = latitude
+            df.loc[row_index, "_prefetched_longitude"] = longitude
         df.at[row_index, "location_status"] = status
 
         if checkpoint_store and not cache_hit:
@@ -863,7 +863,8 @@ def update_dataframe_with_geocoding(
         max_valid_latitude: Upper latitude bound for accepted coordinates.
 
     Returns:
-        Listing rows with verified coordinates and any completed street names.
+        The input frame with verified coordinates and any completed street names.
+        Temporary prefetch columns are removed after the coordinates are consumed.
     """
     for coordinate_column in ("latitude", "longitude"):
         if coordinate_column in df.columns:
@@ -1097,11 +1098,9 @@ def update_dataframe_with_geocoding(
                 f"{failed_addresses[row_index]!r}; attempts: {attempts}{census_note}"
             )
 
-    df.drop(
-        columns=["_prefetched_latitude", "_prefetched_longitude"],
-        errors="ignore",
-        inplace=True,
-    )
+    for column in ("_prefetched_latitude", "_prefetched_longitude"):
+        if column in df.columns:
+            del df[column]
     return df
 
 def re_geocode_above_lat_threshold(

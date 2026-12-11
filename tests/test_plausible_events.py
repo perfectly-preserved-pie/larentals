@@ -11,17 +11,16 @@ RESPONSIVE_FILTERS_SOURCE = Path(
 ).read_text(encoding="utf-8")
 
 
-def test_all_plausible_product_events_are_instrumented() -> None:
-    """Verify that all plausible product events are instrumented.
+def test_product_events_are_instrumented() -> None:
+    """Verify that the tracked product events still have emitters.
 
-    The product event catalog should include every event emitted by UI and server code.
+    The responsive filter panel emits its versioned section event directly.
 
     Returns:
         None.
     """
     expected_events = {
         "Filter Changed",
-        "Filter Section Opened",
         "Layer Toggled",
         "Basemap Changed",
         "Listing Opened",
@@ -33,6 +32,7 @@ def test_all_plausible_product_events_are_instrumented() -> None:
 
     for event_name in expected_events:
         assert f'"{event_name}"' in ANALYTICS_SOURCE
+    assert 'trackFilterEvent("Filter Section Opened", page,' in RESPONSIVE_FILTERS_SOURCE
 
 
 def test_listing_links_use_delegated_analytics_class() -> None:
@@ -45,7 +45,7 @@ def test_listing_links_use_delegated_analytics_class() -> None:
     """
     assert POPUP_SOURCE.count('class="plausible-listing-link"') == 2
     assert 'closest(".plausible-listing-link")' in POPUP_SOURCE
-    assert "trackListingLinkClicked()" in POPUP_SOURCE
+    assert 'trackListingLinkClicked(event.type === "auxclick" ? "middle" : "primary")' in POPUP_SOURCE
 
 
 def test_report_submission_tracks_only_after_success() -> None:
@@ -98,10 +98,10 @@ def test_filter_maps_use_only_semantic_categories() -> None:
     assert '"lease-zip-boundary-store": "location"' in ANALYTICS_SOURCE
     assert '"buy-zip-boundary-store": "location"' in ANALYTICS_SOURCE
     assert 'trackEvent("Filter Changed", { category: category })' in ANALYTICS_SOURCE
-    assert 'trackEvent?.("Location Added"' in RESPONSIVE_FILTERS_SOURCE
-    assert 'method: "suggestion_pointer"' in RESPONSIVE_FILTERS_SOURCE
+    assert 'trackFilterEvent("Location Added", page, { method })' in RESPONSIVE_FILTERS_SOURCE
+    assert 'trackLocationAttempt(currentPage(), "suggestion_pointer")' in RESPONSIVE_FILTERS_SOURCE
     assert '"suggestion_keyboard"' in RESPONSIVE_FILTERS_SOURCE
     assert '"free_form_keyboard"' in RESPONSIVE_FILTERS_SOURCE
-    assert 'method: "add_button"' in RESPONSIVE_FILTERS_SOURCE
+    assert 'trackLocationAttempt(page, "add_button")' in RESPONSIVE_FILTERS_SOURCE
     assert 'trackEvent?.("Location Removed"' in RESPONSIVE_FILTERS_SOURCE
-    assert 'trackEvent?.("Location Resolution Failed"' in RESPONSIVE_FILTERS_SOURCE
+    assert 'trackFilterEvent("Location Resolution Failed", page,' in RESPONSIVE_FILTERS_SOURCE
