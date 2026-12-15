@@ -170,3 +170,15 @@ Preferred local derived artifact:
   must permit the workflow bot to push snapshot updates.
 - Docker's existing `COPY . /app` includes this committed artifact; it is outside
   `assets/` so browsers cannot download it through Dash's public asset directory.
+
+### Los Angeles County assessor address index
+
+`data/derived/lookups/assessor_addresses.zip` is the server-side address-to-AIN
+index used in listing details. It contains only normalized site addresses,
+units, ZIP codes, and parcel identifiers. The public app uses it locally and
+does not serve the underlying assessor roll to visitors.
+
+Download the [county assessor roll archive](https://apps.gis.lacounty.gov/static/hub/Assessor/Assessor_Parcel_Roll_2021_2025.zip)
+and rebuild with `uv run python -m scripts.build_assessor_address_index /path/to/archive.zip`.
+The builder uses the 2025 roll by default. Keep the source archive outside the
+repository and publish the compact index with the app.

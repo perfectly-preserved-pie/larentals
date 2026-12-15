@@ -12,7 +12,8 @@ for (const market of ["lease", "buy"]) {
       await route.fulfill({
         json: {
           ...details,
-          lahd_property_summary: { matched: ++requests === 1, apn: "0123456789", documented_issue_count: 0 },
+          assessor_ain: ++requests === 1 ? "0123456789" : null,
+          lahd_property_summary: { jurisdiction_in_scope: false },
         },
       });
     });

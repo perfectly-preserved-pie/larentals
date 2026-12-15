@@ -336,17 +336,16 @@
     }
 
     /**
-     * Link to the public property report for a matched Los Angeles parcel.
-     * Keep the AIN as a string to preserve leading zeros and build the URL
-     * locally so PropOpen is contacted only when a visitor follows the link.
+     * Link to the public report for a parcel matched by the county index.
+     * Keep leading zeros in the AIN and send the site's origin only when
+     * the visitor opens the external report.
      *
      * @param {Record<string, unknown>} popupData Listing detail payload.
      * @returns {string} HTML link row or an empty string for unmatched parcels.
      */
     function renderPropertyRecordsLink(popupData) {
-        const summary = popupData.lahd_property_summary;
-        const ain = summary?.apn;
-        if (summary?.matched !== true || typeof ain !== "string" || !/^[0-9]{10}$/.test(ain)) {
+        const ain = popupData.assessor_ain;
+        if (typeof ain !== "string" || !/^[0-9]{10}$/.test(ain)) {
             return "";
         }
 

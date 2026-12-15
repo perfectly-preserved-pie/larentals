@@ -4,6 +4,7 @@ from typing import Any
 from flask import Blueprint, Response, abort, jsonify
 from loguru import logger
 
+from functions.assessor_parcels import lookup_assessor_ain
 from functions.data_paths import LARENTALS_DB_PATH
 from functions.lahd import (
     load_lahd_property_record_details,
@@ -112,7 +113,8 @@ def register_listing_routes(server: Any, db_path: str = str(LARENTALS_DB_PATH)) 
 
         A missing MLS number returns 404 so the popup can show its fallback
         state. Amenity columns are optional while older databases await their
-        next pipeline run. LAHD and RSO lookups require a listing row.
+        next pipeline run. The county assessor match supplies the parcel link
+        independently of the LA City housing and rent stabilization lookups.
 
         Args:
             listing_id: MLS identifier supplied in the route path.
@@ -141,23 +143,27 @@ def register_listing_routes(server: Any, db_path: str = str(LARENTALS_DB_PATH)) 
             abort(404, f"Lease listing not found: {listing_id}")
 
         payload.update({key: amenities.get(key) for key in ("has_ac", "has_dishwasher")})
+        payload["assessor_ain"] = lookup_assessor_ain(
+            payload.get("full_street_address"), subtype=payload.get("subtype"),
+        )
         payload["lahd_property_summary"] = build_lahd_listing_summary(payload)
         payload["rso_property_summary"] = build_rso_listing_summary(payload)
         return jsonify(payload)
 
     @bp.get("/api/buy/listing-details/<listing_id>")
     def get_buy_listing_details(listing_id: str) -> Response:
-        """Load a sale listing and its Housing Department summary.
+        """Load a sale listing with its county parcel and city housing context.
 
         Sale popups do not need the rental-only RSO lookup. A missing MLS number
         returns 404 for the popup's fallback state. Optional amenity columns
-        remain unknown until an older listing table is refreshed.
+        remain unknown until an older listing table is refreshed. The county
+        parcel lookup also works outside the City of Los Angeles.
 
         Args:
             listing_id: MLS identifier supplied in the route path.
 
         Returns:
-            JSON response containing listing details and the LAHD summary.
+            JSON response containing listing details and property enrichment.
 
         Raises:
             werkzeug.exceptions.HTTPException: If the listing does not exist.
@@ -180,6 +186,9 @@ def register_listing_routes(server: Any, db_path: str = str(LARENTALS_DB_PATH)) 
             abort(404, f"Buy listing not found: {listing_id}")
 
         payload.update({key: amenities.get(key) for key in ("has_ac", "has_dishwasher")})
+        payload["assessor_ain"] = lookup_assessor_ain(
+            payload.get("full_street_address"), subtype=payload.get("subtype"),
+        )
         payload["lahd_property_summary"] = build_lahd_listing_summary(payload)
         return jsonify(payload)
 
