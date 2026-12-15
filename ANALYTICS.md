@@ -23,10 +23,16 @@ hardware comparisons.
 | Location Resolution Failed | Resolver returned no usable match | `method`, `error` (bounded reason code) |
 | Listing Opened | Listing popup opened | `source` (`map_pin` or `results_list`) |
 | Listing Link Clicked | Provider link activated | `activation` (`primary` includes keyboard activation, `middle` covers middle-clicks) |
+| Property Records Link Shown | First mount of the PropOpen link in a listing popup | `property_type` |
+| Property Records Link Clicked | PropOpen link activated | `property_type`, `activation` (`primary` includes keyboard activation, `middle` covers middle-clicks) |
 
 Listing events carry `page` and `schema_version`. The legacy `Filters Applied`
 event counts explicit Apply, including confirmations where no filter changed.
 Use `Filter Search Committed` to compare both commit modes.
+
+PropOpen events group listing subtypes into `apartment` (including studios),
+`condo`, `single_family`, `townhouse`, `multifamily` (duplex through quadplex),
+`other` for ungrouped subtypes, and `unknown` for blank or unknown subtypes.
 
 ## How to answer product questions
 
@@ -42,6 +48,11 @@ Use `Filter Search Committed` to compare both commit modes.
   funnels for Rentals and Buy. **Listing provider clicked** measures the
   outbound handoff. **Search narrowed with results** requires both
   `has_active_filters=true` and `has_results=true`.
+- For PropOpen adoption, compare sessions with `Property Records Link Clicked`
+  to sessions with `Property Records Link Shown` in the same market and date
+  range after deployment. The shown event counts rendered links, including
+  links further down a scrollable popup. Filter both events by the same
+  `property_type` to compare adoption by property type.
 
 ## Tracking changes
 

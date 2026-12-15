@@ -5,6 +5,14 @@ for (const market of ["lease", "buy"]) {
 
   test(`${market} popup links to PropOpen only for a matched parcel`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.route("**/analytics/script.js?*", (route) => route.fulfill({
+      contentType: "application/javascript",
+      body: "window.analyticsEvents = []; window.rybbit = { event: (...args) => window.analyticsEvents.push(args) };",
+    }));
+    const events = (name) => page.evaluate((eventName) =>
+      window.analyticsEvents.filter(([name]) => name === eventName).map(([, properties]) => properties), name);
+    const subtype = market === "lease" ? "Studio" : "Condominium";
+    const eventProperties = { page: market, schema_version: 2, property_type: market === "lease" ? "apartment" : "condo" };
     let requests = 0;
     await page.route(`**/api/${market}/listing-details/*`, async (route) => {
       const response = await route.fetch();
@@ -12,6 +20,7 @@ for (const market of ["lease", "buy"]) {
       await route.fulfill({
         json: {
           ...details,
+          subtype,
           assessor_ain: ++requests === 1 ? "0123456789" : null,
           lahd_property_summary: { jurisdiction_in_scope: false },
         },
@@ -29,11 +38,26 @@ for (const market of ["lease", "buy"]) {
     await expect(link).toHaveAttribute("href", "https://propopen.net/property/0123456789");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("referrerpolicy", "origin");
+    await expect.poll(() => events("Property Records Link Shown")).toEqual([eventProperties]);
+    await link.evaluate((element) => {
+      for (const name of ["click", "auxclick", "contextmenu"]) {
+        element.addEventListener(name, (event) => event.preventDefault());
+      }
+    });
+    await link.click({ button: "right" });
+    await link.click({ button: "middle" });
+    await link.press("Enter");
+    await expect.poll(() => events("Property Records Link Clicked")).toEqual([
+      { ...eventProperties, activation: "middle" },
+      { ...eventProperties, activation: "primary" },
+    ]);
+    expect(await events("Listing Link Clicked")).toEqual([]);
     await popup.locator(".leaflet-popup-close-button").click();
     await expect(popup).toHaveCount(0);
     await rows.nth(1).click();
     await expect(popup).toContainText("Listing ID (MLS#)");
     await expect(link).toHaveCount(0);
+    expect(await events("Property Records Link Shown")).toEqual([eventProperties]);
   });
 
   test(`${market} popup shows loading, handles failure, and retries on reopen`, async ({ page }) => {

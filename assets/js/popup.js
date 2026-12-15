@@ -23,20 +23,39 @@
 
     /** @type {Map<string, Promise<Record<string, unknown>>>} */
     const listingDetailFetchCache = new Map();
+    const propertyRecordsTypes = new Map([
+        ["apartment", "apartment"],
+        ["studio", "apartment"],
+        ["condominium", "condo"],
+        ["condo", "condo"],
+        ["single family residence", "single_family"],
+        ["sfr", "single_family"],
+        ["townhouse", "townhouse"],
+        ["townhome", "townhouse"],
+        ["duplex", "multifamily"],
+        ["triplex", "multifamily"],
+        ["quadplex", "multifamily"],
+    ]);
 
     /**
-     * Track provider links rendered dynamically in a listing popup.
+     * Track external links rendered dynamically in a listing popup.
      * Browsers use auxclick for middle-button navigation and also emit it for right clicks.
+     * Property reports have their own event to keep provider funnels comparable.
      * @param {MouseEvent} event Delegated link activation.
      */
     function trackListingLinkClick(event) {
         if (event.type === "auxclick" && event.button !== 1) return;
         const target = event.target;
         const link = target && typeof target.closest === "function"
-            ? target.closest(".plausible-listing-link")
+            ? target.closest(".plausible-listing-link, .listing-popup__property-records")
             : null;
-        if (link) {
-            window.larentals?.analytics?.trackListingLinkClicked(event.type === "auxclick" ? "middle" : "primary");
+        if (!link) return;
+        const activation = event.type === "auxclick" ? "middle" : "primary";
+        const analytics = window.larentals?.analytics;
+        if (link.classList.contains("listing-popup__property-records")) {
+            analytics?.trackPropertyRecordsLinkClicked(activation, link.dataset.propertyType);
+        } else {
+            analytics?.trackListingLinkClicked(activation);
         }
     }
 
@@ -338,7 +357,8 @@
     /**
      * Link to the public report for a parcel matched by the county index.
      * Keep leading zeros in the AIN and send the site's origin only when
-     * the visitor opens the external report.
+     * the visitor opens the external report. Put the bounded property type on
+     * the link so both analytics events use the same category.
      *
      * @param {Record<string, unknown>} popupData Listing detail payload.
      * @returns {string} HTML link row or an empty string for unmatched parcels.
@@ -348,11 +368,13 @@
         if (typeof ain !== "string" || !/^[0-9]{10}$/.test(ain)) {
             return "";
         }
+        const subtype = String(popupData.subtype ?? "").trim().toLowerCase();
+        const propertyType = propertyRecordsTypes.get(subtype) ?? (subtype && subtype !== "unknown" ? "other" : "unknown");
 
         return `<div class="property-row" style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #ddd; gap: 12px;">
             <span class="label" style="font-weight: bold;">Property records</span>
             <span class="value" style="text-align: right;">
-                <a class="listing-popup__property-records" href="https://propopen.net/property/${ain}" target="_blank" rel="noopener" referrerpolicy="origin">
+                <a class="listing-popup__property-records" data-property-type="${propertyType}" href="https://propopen.net/property/${ain}" target="_blank" rel="noopener" referrerpolicy="origin">
                     View on PropOpen
                 </a>
             </span>
@@ -950,7 +972,8 @@
      * Recompute Leaflet's content limits when the map resizes; otherwise an open
      * popup retains its original height after a browser or split-panel resize.
      * Retain a DOM body rather than an HTML string so Leaflet's later layout
-     * updates preserve hydrated ISP disclosure contents.
+     * updates preserve hydrated ISP disclosure contents. Count a property
+     * records exposure once per popup instance when its details are mounted.
      *
      * @param {PopupLayer} layer Leaflet layer whose popup should be updated.
      * @param {string} content HTML content for the popup.
@@ -979,6 +1002,11 @@
 
         const popupEl = popup.getElement?.();
         if (!popupEl) return;
+        const propertyRecordsLink = body.querySelector(".listing-popup__property-records");
+        if (!popup.larentalsPropertyRecordsShown && propertyRecordsLink) {
+            popup.larentalsPropertyRecordsShown = true;
+            window.larentals?.analytics?.trackPropertyRecordsLinkShown(propertyRecordsLink.dataset.propertyType);
+        }
         if (popup.larentalsCenterInMap) {
             if (typeof ResizeObserver === "function" && !popup.larentalsCenterObserver) {
                 popup.larentalsCenterObserver = new ResizeObserver(() => {

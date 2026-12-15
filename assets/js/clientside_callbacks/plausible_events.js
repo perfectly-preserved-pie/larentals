@@ -170,6 +170,25 @@
     analytics.trackListingLinkClicked = function (activation) {
         trackEvent("Listing Link Clicked", { page: currentPage(), schema_version: 2, activation });
     };
+    /**
+     * Count popup opens that offer a property report.
+     * Use this as the denominator because only matched parcels show the link.
+     * @param {string} propertyType Bounded category assigned by the popup.
+     */
+    analytics.trackPropertyRecordsLinkShown = function (propertyType) {
+        trackEvent("Property Records Link Shown", { page: currentPage(), schema_version: 2, property_type: propertyType });
+    };
+    /**
+     * Measure the PropOpen handoff independently of listing-provider clicks.
+     * Carry the same property type as the shown event so both can be grouped together.
+     * @param {"primary" | "middle"} activation Button or keyboard activation class.
+     * @param {string} propertyType Bounded category assigned by the popup.
+     */
+    analytics.trackPropertyRecordsLinkClicked = function (activation, propertyType) {
+        trackEvent("Property Records Link Clicked", {
+            page: currentPage(), schema_version: 2, activation, property_type: propertyType,
+        });
+    };
     analytics.trackReportListingOpened = function () {
         trackEvent("Report Listing Opened", { page: currentPage() });
     };
