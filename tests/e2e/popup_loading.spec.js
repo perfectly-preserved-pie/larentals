@@ -3,6 +3,38 @@ const { test, expect } = require("@playwright/test");
 for (const market of ["lease", "buy"]) {
   const pagePath = market === "lease" ? "/" : "/buy";
 
+  test(`${market} popup links to PropOpen only for a matched parcel`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let requests = 0;
+    await page.route(`**/api/${market}/listing-details/*`, async (route) => {
+      const response = await route.fetch();
+      const details = await response.json();
+      await route.fulfill({
+        json: {
+          ...details,
+          lahd_property_summary: { matched: ++requests === 1, apn: "0123456789", documented_issue_count: 0 },
+        },
+      });
+    });
+    await page.goto(pagePath, { waitUntil: "domcontentloaded" });
+    const rows = page.locator(`[data-results-panel="${market}"] .results-row`);
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    await rows.first().click();
+    const popup = page.locator(".leaflet-popup");
+    const recordsRow = popup.locator(".property-row").filter({ hasText: "Property records" });
+    const link = recordsRow.getByRole("link", { name: "View on PropOpen" });
+    await expect(recordsRow).toHaveCSS("justify-content", "space-between");
+    await expect(recordsRow).toHaveCSS("padding", "8px");
+    await expect(link).toHaveAttribute("href", "https://propopen.net/property/0123456789");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("referrerpolicy", "origin");
+    await popup.locator(".leaflet-popup-close-button").click();
+    await expect(popup).toHaveCount(0);
+    await rows.nth(1).click();
+    await expect(popup).toContainText("Listing ID (MLS#)");
+    await expect(link).toHaveCount(0);
+  });
+
   test(`${market} popup shows loading, handles failure, and retries on reopen`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     let pending;

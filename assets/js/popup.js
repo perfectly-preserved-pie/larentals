@@ -336,6 +336,31 @@
     }
 
     /**
+     * Link to the public property report for a matched Los Angeles parcel.
+     * Keep the AIN as a string to preserve leading zeros and build the URL
+     * locally so PropOpen is contacted only when a visitor follows the link.
+     *
+     * @param {Record<string, unknown>} popupData Listing detail payload.
+     * @returns {string} HTML link row or an empty string for unmatched parcels.
+     */
+    function renderPropertyRecordsLink(popupData) {
+        const summary = popupData.lahd_property_summary;
+        const ain = summary?.apn;
+        if (summary?.matched !== true || typeof ain !== "string" || !/^[0-9]{10}$/.test(ain)) {
+            return "";
+        }
+
+        return `<div class="property-row" style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #ddd; gap: 12px;">
+            <span class="label" style="font-weight: bold;">Property records</span>
+            <span class="value" style="text-align: right;">
+                <a class="listing-popup__property-records" href="https://propopen.net/property/${ain}" target="_blank" rel="noopener" referrerpolicy="origin">
+                    View on PropOpen
+                </a>
+            </span>
+        </div>`;
+    }
+
+    /**
      * Format LAHD's property-level RSO inventory result without claiming a
      * listing unit is covered when the property has mixed coverage.
      *
@@ -621,6 +646,7 @@
                         <span class="value">${formatDate(popupData.listed_date)}</span>
                     </div>
                     ${renderLahdIssueRow(popupData)}
+                    ${renderPropertyRecordsLink(popupData)}
                     <div class="property-row" style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #ddd;">
                         <span class="label" style="font-weight: bold;">Listing ID (MLS#)</span>
                         <span class="value">${mlsNumberDisplay}</span>
@@ -754,6 +780,7 @@
                         <span class="value">${formatDate(popupData.listed_date)}</span>
                     </div>
                     ${renderLahdIssueRow(popupData)}
+                    ${renderPropertyRecordsLink(popupData)}
                     <div class="property-row" style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #ddd;">
                         <span class="label" style="font-weight: bold;">Listing ID (MLS#)</span>
                         <span class="value">${mlsNumberDisplay}</span>

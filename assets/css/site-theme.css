@@ -187,6 +187,7 @@
 }
 
 .title-card a,
+.leaflet-container a.listing-popup__property-records,
 .leaflet-container .listing-popup__heading a,
 .listing-popup__heading a {
   color: var(--site-link);
