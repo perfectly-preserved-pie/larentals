@@ -1,6 +1,7 @@
 """Check address matching where a single street can identify multiple parcels."""
 
 import json
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
@@ -22,8 +23,22 @@ from functions.assessor_parcels import lookup_assessor_ain
         ("40 N Cedar Ave #4, Pasadena 91101", None),
     ],
 )
-def test_assessor_matches_only_unambiguous_addresses(tmp_path, address, expected):
-    """Exercise ZIP agreement, unit identity, single parcels, and collisions."""
+def test_assessor_matches_only_unambiguous_addresses(
+    tmp_path: Path, address: str, expected: str | None,
+) -> None:
+    """Check exact street matches against the ZIP and unit in the listing.
+
+    The fixture includes both a single-parcel building and collisions that
+    prevent a building-level fallback.
+
+    Args:
+        tmp_path: Directory for the assessor archive fixture.
+        address: Listing address to resolve.
+        expected: Expected parcel identifier, or None for an unresolved address.
+
+    Returns:
+        None.
+    """
     index_path = tmp_path / "assessor.zip"
     with ZipFile(index_path, "w") as archive:
         archive.writestr("91101.json", json.dumps({
@@ -51,8 +66,23 @@ def test_assessor_matches_only_unambiguous_addresses(tmp_path, address, expected
         ("55 N Cedar #4", "Condominium", None),
     ],
 )
-def test_missing_suffix_requires_parcel_agreement(tmp_path, street, subtype, expected):
-    """Reject ambiguous suffixes and preserve exact street match precedence."""
+def test_missing_suffix_requires_parcel_agreement(
+    tmp_path: Path, street: str, subtype: str, expected: str | None,
+) -> None:
+    """Check that omitted suffixes resolve only when every candidate agrees.
+
+    Include an exact street key with a unit collision to verify that suffix
+    fallback cannot override an unresolved exact match.
+
+    Args:
+        tmp_path: Directory for the assessor archive fixture.
+        street: Street line with an optional unit and suffix.
+        subtype: Listing subtype used to decide whether fallback requires a unit.
+        expected: Expected parcel identifier, or None for an unresolved address.
+
+    Returns:
+        None.
+    """
     index_path = tmp_path / "assessor.zip"
     with ZipFile(index_path, "w") as archive:
         archive.writestr("91101.json", json.dumps({

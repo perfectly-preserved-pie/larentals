@@ -24,6 +24,12 @@ def normalize_assessor_unit(unit: str) -> str:
 
     Assessor fields can include a leading '#' or zero padding, while listing
     feeds often omit those characters. Keep any letters and internal punctuation.
+
+    Args:
+        unit: Unit text from a listing or the assessor roll.
+
+    Returns:
+        Unit key shared by the index builder and listing lookup.
     """
     unit = unit.strip().upper().lstrip("#").strip()
     if unit.isdigit():
@@ -37,6 +43,15 @@ def _read_assessor_zip(path: Path, modified_ns: int, postal_zip: str) -> dict[st
 
     The file modification time lets a worker pick up a replacement archive.
     Missing ZIP members are expected for listings outside the county.
+
+    Args:
+        path: Local assessor index archive.
+        modified_ns: Archive modification time in nanoseconds, used in the cache key.
+        postal_zip: Five-digit ZIP that names the archive member.
+
+    Returns:
+        Street keys mapped to unit and parcel records, or an empty mapping
+        if the ZIP member is missing or unreadable.
     """
     try:
         with ZipFile(path) as archive:
@@ -53,6 +68,13 @@ def _match_assessor_unit(units: dict[str, str | None], unit: str) -> str | None:
 
     A stored null marks a collision and must prevent falling through to the
     building-level address.
+
+    Args:
+        units: Parcel identifiers by unit, with an empty key for the building.
+        unit: Normalized listing unit, or an empty string when omitted.
+
+    Returns:
+        The matched parcel identifier, or None when no unique match is available.
     """
     if unit and unit in units:
         return units[unit]
@@ -69,6 +91,14 @@ def lookup_assessor_ain(
     When a listing omits the street suffix, every candidate in the same ZIP
     must resolve to the same AIN. Condo and townhome fallbacks require an exact
     unit because the building address can refer to multiple parcels.
+
+    Args:
+        address: Listing address with a trailing postal ZIP and optional unit.
+        subtype: Listing subtype that determines whether suffix fallback needs a unit.
+        index_path: Local archive built from the county assessor roll.
+
+    Returns:
+        The matched county parcel identifier, or None when the index cannot establish one.
     """
     full_address = str(address or "")
     postal_zip = POSTAL_ZIP.search(full_address)

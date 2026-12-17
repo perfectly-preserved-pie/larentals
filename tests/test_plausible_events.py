@@ -36,16 +36,19 @@ def test_product_events_are_instrumented() -> None:
 
 
 def test_listing_links_use_delegated_analytics_class() -> None:
-    """Verify that listing links use delegated analytics class.
+    """Verify that both provider links use the popup's delegated click handler.
 
-    Delegation supports links rendered later inside map popups.
+    The handler also recognizes property-records links and dispatches provider
+    activations through their own analytics method.
 
     Returns:
         None.
     """
     assert POPUP_SOURCE.count('class="plausible-listing-link"') == 2
-    assert 'closest(".plausible-listing-link")' in POPUP_SOURCE
-    assert 'trackListingLinkClicked(event.type === "auxclick" ? "middle" : "primary")' in POPUP_SOURCE
+    assert 'closest(".plausible-listing-link, .listing-popup__property-records")' in POPUP_SOURCE
+    assert 'addEventListener("click", trackListingLinkClick)' in POPUP_SOURCE
+    assert 'addEventListener("auxclick", trackListingLinkClick)' in POPUP_SOURCE
+    assert 'trackListingLinkClicked(activation)' in POPUP_SOURCE
 
 
 def test_report_submission_tracks_only_after_success() -> None:

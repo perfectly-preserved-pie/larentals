@@ -21,6 +21,14 @@ def build_index(source: Path, output: Path, roll_year: str) -> None:
     column alongside the structured situs address and omit historical rows.
     Keep collisions as null entries so a duplicated address cannot link to an
     arbitrary parcel. Replace the output only after every ZIP has been written.
+
+    Args:
+        source: County parcel archive containing Parcel_Data_0.csv.
+        output: Destination for the ZIP-partitioned address index.
+        roll_year: Roll year as it appears in the CSV.
+
+    Returns:
+        None.
     """
     postal_zips = defaultdict(dict)
     with ZipFile(source) as archive, archive.open("Parcel_Data_0.csv") as raw:
