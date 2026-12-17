@@ -24,13 +24,9 @@ jobs:
       snapshot_ref: ${{ steps.commit.outputs.snapshot_ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-      - name: Install snapshot downloader dependencies
-        run: python -m pip install requests orjson loguru
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Check source revisions and download changed datasets
-        run: python -m scripts.build_lahd_records_snapshot
+        run: uv run --locked build-lahd-records-snapshot
       - name: Commit updated snapshot
         id: commit
         run: |

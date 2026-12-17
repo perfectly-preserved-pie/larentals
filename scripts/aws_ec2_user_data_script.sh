@@ -36,7 +36,7 @@ CHECKPOINT_DIR=$BASE_DIR/data/checkpoints
 
 # Install packages omitted from the AL2023 minimal AMI. GDAL is provided by
 # Supplementary Packages for Amazon Linux (SPAL) on current AL2023 releases.
-dnf install -y git python3.13 spal-release
+dnf install -y git spal-release
 dnf install -y gdal310
 dnf clean all
 
@@ -64,12 +64,9 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # Add uv to PATH
 source "$HOME/.local/bin/env"
 
-# Create & activate virtualenv, install dependencies
+# uv reads requires-python from pyproject.toml and creates the project environment during sync.
 cd "$BASE_DIR"
-echo "Creating virtual environment in $BASE_DIR/.venv"
-uv venv --python /usr/bin/python3.13
-source .venv/bin/activate
-uv sync --frozen --project "$BASE_DIR/pyproject.toml"
+uv sync --frozen
 
 # Fix PYTHONPATH so `import functions` works
 echo "Setting PYTHONPATH to $BASE_DIR"

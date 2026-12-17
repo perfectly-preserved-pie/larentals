@@ -119,11 +119,12 @@ Open [http://localhost:8080](http://localhost:8080).
 
 ### Non-Docker
 
-With `uv` installed, start the Dash development server. The project uses Python
-3.13, and `uv` installs the project and its dependencies into `.venv`.
+With a current version of `uv` installed, start the Dash development server.
+`uv` reads `requires-python` in `pyproject.toml`, downloads Python 3.15.3 if
+needed, and installs the project and its dependencies into `.venv`.
 
 ```bash
-SITE_PAGE_LASTMOD="$(python3 scripts/sitemap_lastmod.py)" uv run wheretolive-la
+SITE_PAGE_LASTMOD="$(uv run python scripts/sitemap_lastmod.py)" uv run wheretolive-la
 ```
 
 Open [http://127.0.0.1:8050](http://127.0.0.1:8050).
