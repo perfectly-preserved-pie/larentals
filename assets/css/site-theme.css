@@ -237,8 +237,15 @@
   padding: 0.65rem;
 }
 
+.listing-filters__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.55rem;
+}
+
 .listing-filters__title {
-  margin: 0 0 0.55rem;
+  margin: 0;
   color: var(--site-heading);
   font: bold 1.35rem/1.2 var(--site-serif);
 }
@@ -379,4 +386,119 @@
   .initial-page {
     display: none;
   }
+}
+
+.listing-filters .options-accordion > .accordion-item {
+  position: relative;
+}
+
+.listing-filters .options-accordion .accordion-button {
+  padding-inline-start: 2.9rem;
+  min-height: 44px;
+}
+
+.filter-order-grip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 44px;
+  height: 44px;
+  /* Bootstrap raises expanded and focused accordion buttons above their siblings. */
+  z-index: 4;
+  color: var(--site-link);
+  background: transparent;
+  border: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.filter-order-grip:active {
+  cursor: grabbing;
+}
+
+.filter-order-actions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  background: var(--site-section);
+}
+
+.filter-order-actions button {
+  min-height: 44px;
+  color: var(--site-heading);
+  background: var(--site-paper);
+  border: 1px solid var(--site-control-edge);
+}
+
+.filter-order-actions button:disabled {
+  opacity: 0.55;
+}
+
+.filter-order-reset {
+  margin-inline-start: auto;
+  min-height: 28px;
+  padding: 0.2rem 0.5rem;
+  font: 0.75rem/1.3 var(--site-sans);
+  color: var(--site-link);
+  background: var(--site-paper);
+  border: 1px solid var(--site-control-edge);
+}
+
+@media (pointer: coarse) {
+  .filter-order-reset { min-height: 36px; }
+}
+
+.filter-order-reset:disabled {
+  opacity: 0.55;
+}
+
+.filter-order-picked-up {
+  opacity: 0.5;
+}
+
+.filter-order-preview {
+  position: fixed;
+  z-index: 2000;
+  max-width: min(14rem, 55vw);
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--site-action);
+  background: var(--site-paper);
+  color: var(--site-heading);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 28%);
+  font: bold 0.94rem/1.3 var(--site-sans);
+  pointer-events: none;
+}
+
+.filter-order-drop-hint:not(:empty) {
+  display: block;
+  margin-block-start: 0.2rem;
+  color: var(--site-muted);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.filter-order-before > .accordion-header,
+.filter-order-after > .accordion-header {
+  outline: 2px solid var(--site-action);
+  outline-offset: -2px;
+}
+
+.filter-order-before::after,
+.filter-order-after::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  height: 4px;
+  background: var(--site-action);
+  pointer-events: none;
+}
+
+.filter-order-before::after {
+  inset-block-start: 0;
+}
+
+.filter-order-after::after {
+  inset-block-end: 0;
 }

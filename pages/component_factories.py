@@ -1087,7 +1087,8 @@ def build_filter_card(
     """Build the accordion card used for page filters.
 
     Keep the accordion ID and item IDs stable. The quick filters in the mobile
-    toolbar use them to open the matching section in the drawer.
+    toolbar use them to open the matching section in the drawer. DOM IDs also
+    let the reorder controls restore the same sections after a reload.
 
     Args:
         items: Accordion sections as ``(title, children, item_id)`` tuples.
@@ -1100,7 +1101,12 @@ def build_filter_card(
     """
     accordion = dbc.Accordion(
         [
-            dbc.AccordionItem(children, title=title, item_id=item_id)
+            dbc.AccordionItem(
+                children,
+                title=title,
+                item_id=item_id,
+                id=f"{accordion_id}-{item_id}" if accordion_id else None,
+            )
             for title, children, item_id in items
         ],
         flush=True,
@@ -1112,7 +1118,10 @@ def build_filter_card(
 
     return dbc.Card(
         [
-            html.H2("Search filters", className="listing-filters__title"),
+            html.Div(
+                html.H2("Search filters", className="listing-filters__title"),
+                className="listing-filters__heading",
+            ),
             accordion,
         ],
         className="listing-filters",
