@@ -384,6 +384,9 @@ def test_search_uses_parameterized_location_filter(listing_db: Path) -> None:
             "min_price cannot",
         ),
         ({"listing_type": "lease", "listed_after": "07/01/2026"}, "YYYY-MM-DD"),
+        ({"listing_type": "lease", "listed_after": "20260701"}, "YYYY-MM-DD"),
+        ({"listing_type": "lease", "listed_after": "2026-W27-3"}, "YYYY-MM-DD"),
+        ({"listing_type": "lease", "sort": []}, "sort must be one of"),
         ({"listing_type": "buy", "min_bedrooms": -1}, "non-negative integer"),
         ({"listing_type": "lease", "max_hoa_fee": 100}, "only supported for buy"),
         ({"listing_type": "buy", "furnished": True}, "only supported for lease"),
@@ -459,7 +462,7 @@ def test_mcp_exposes_one_tool_supporting_lease_and_buy(listing_db: Path) -> None
     ]
     tool_schema = tools_payload["result"]["tools"][0]["inputSchema"]
     assert tool_schema["properties"]["listing_type"]["enum"] == ["lease", "buy"]
-    assert {"location", "area"} <= tool_schema["properties"].keys()
+    assert {"location", "area", "city"} <= tool_schema["properties"].keys()
     assert "listing_type" in tool_schema["required"]
     assert "load_lease_geojson" not in json.dumps(tools_payload)
     assert "load_buy_geojson" not in json.dumps(tools_payload)
@@ -507,6 +510,7 @@ def test_mcp_exposes_one_tool_supporting_lease_and_buy(listing_db: Path) -> None
                     "arguments": {
                         "listing_type": "buy",
                         "max_price": 800_000,
+                        "city": "Pasadena",
                     },
                 },
             },
@@ -518,30 +522,38 @@ def test_mcp_exposes_one_tool_supporting_lease_and_buy(listing_db: Path) -> None
     assert lease_result["listing_type"] == "lease"
     assert lease_result["total_results"] == 2
     assert buy_result["listing_type"] == "buy"
+    assert buy_result["applied_filters"]["location"] == "Pasadena"
     assert buy_result["total_results"] == 1
 
 
 @pytest.mark.parametrize(
-    ("location_arguments", "has_conflict"),
+    ("filters", "error_message"),
     [
-        ({"location": "Pasadena"}, False),
-        ({"area": "Pasadena"}, False),
-        ({"location": "Pasadena", "area": " pasadena "}, False),
-        ({"location": "Pasadena", "area": "Santa Monica"}, True),
+        ({"location": "Pasadena"}, None),
+        ({"area": "Pasadena"}, None),
+        ({"city": "Pasadena"}, None),
+        ({"location": "Pasadena", "area": " pasadena ", "city": "PASADENA"}, None),
+        ({"location": "", "area": " ", "city": " Pasadena "}, None),
+        ({"location": "Pasadena", "area": "Santa Monica"}, "location and area must match"),
+        ({"location": "Pasadena", "city": "Santa Monica"}, "location and city must match"),
+        ({"area": "Pasadena", "city": "Santa Monica"}, "area and city must match"),
+        ({"city": 91101}, "city must be a string or null"),
+        ({"city": "Pasadena", "sort": {}}, "sort must be one of"),
+        ({"city": "Pasadena", "listed_after": "20261212"}, "YYYY-MM-DD"),
     ],
 )
 def test_modern_mcp_calls_listing_tool_without_a_session(
-    listing_db: Path, location_arguments: dict[str, str], has_conflict: bool
+    listing_db: Path, filters: dict[str, object], error_message: str | None
 ) -> None:
     """Invoke the real listing tool over the stateless 2026-07-28 transport.
 
-    The compatibility alias must work through tool dispatch and reject ambiguous
-    searches when clients supply conflicting filters.
+    Location aliases must work through tool dispatch, and invalid filters must
+    return actionable MCP errors.
 
     Args:
         listing_db: Fixture database queried by the dispatched tool.
-        location_arguments: Location or compatibility alias fields sent by the client.
-        has_conflict: Whether the supplied fields name different locations.
+        filters: Additional search arguments sent by the client.
+        error_message: Expected tool error text, or None for a successful search.
 
     Returns:
         None.
@@ -566,7 +578,7 @@ def test_modern_mcp_calls_listing_tool_without_a_session(
                     "arguments": {
                         "listing_type": "buy",
                         "max_price": 800_000,
-                        **location_arguments,
+                        **filters,
                     },
                 },
             },
@@ -577,9 +589,9 @@ def test_modern_mcp_calls_listing_tool_without_a_session(
     assert response.status_code == 200
     assert response.headers.get("Mcp-Session-Id") is None
     assert result["resultType"] == "complete"
-    if has_conflict:
+    if error_message is not None:
         assert result["isError"] is True
-        assert "location and area must match" in result["content"][0]["text"]
+        assert error_message in result["content"][0]["text"]
         return
     assert result["isError"] is False
     assert "ttlMs" not in result

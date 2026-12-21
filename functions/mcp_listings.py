@@ -212,24 +212,27 @@ def _optional_text(value: str | None, *, field_name: str) -> str | None:
 def _validate_iso_date(value: str | None) -> str | None:
     """Validate an optional ISO date used by the listing-date filter.
 
-    The normalized ``YYYY-MM-DD`` value is returned unchanged.
+    The database compares dates as text, so require the calendar-date format
+    even when Python can parse a compact date or an ISO week date.
 
     Args:
         value: Optional date filter expected in ISO ``YYYY-MM-DD`` form.
 
     Returns:
-        The validate ISO date text, or ``None`` when unavailable.
+        The date in YYYY-MM-DD format, or ``None`` for a blank filter.
 
     Raises:
-        ValueError: If the operation cannot be completed.
+        ValueError: If the filter is invalid or uses another date format.
     """
     normalized = _optional_text(value, field_name="listed_after")
     if normalized is None:
         return None
     try:
-        date.fromisoformat(normalized)
+        parsed_date = date.fromisoformat(normalized)
     except ValueError as exc:
         raise ValueError("listed_after must use YYYY-MM-DD format") from exc
+    if parsed_date.isoformat() != normalized:
+        raise ValueError("listed_after must use YYYY-MM-DD format")
     return normalized
 
 
@@ -419,7 +422,7 @@ def search_listings_in_database(
         The matching listings and pagination metadata.
 
     Raises:
-        ValueError: If the operation cannot be completed.
+        ValueError: If a filter has an invalid type, range, or market.
     """
     if listing_type not in ("lease", "buy"):
         raise ValueError("listing_type must be either lease or buy")
@@ -457,7 +460,7 @@ def search_listings_in_database(
         or not 1 <= page_size <= MAX_PAGE_SIZE
     ):
         raise ValueError(f"page_size must be between 1 and {MAX_PAGE_SIZE}")
-    if sort not in _SORT_SQL:
+    if not isinstance(sort, str) or sort not in _SORT_SQL:
         raise ValueError(f"sort must be one of: {', '.join(_SORT_SQL)}")
     for field_name, value in (
         ("pet_friendly", pet_friendly),
@@ -624,6 +627,7 @@ def search_listings(
     page_size: int = 10,
     *,
     area: str | None = None,
+    city: str | None = None,
 ) -> ListingSearchResult:
     """Search current Los Angeles-area lease or for-sale listings.
 
@@ -632,8 +636,8 @@ def search_listings(
     property details, listing date, location, and source URL.
 
     Use ``location`` for a city, ZIP code, neighborhood, or address fragment.
-    Clients that send ``area`` can use it as an alias. If both fields are
-    supplied, they must describe the same search text.
+    Clients can also send ``area`` or ``city`` as aliases for the same search.
+    Supply one field or use matching text in all nonempty location fields.
     ``min_price`` and ``max_price`` mean monthly rent for lease searches and
     sale price for buy searches. ``furnished`` is lease-only. ``min_lot_size``,
     ``max_hoa_fee``, and ``senior_community`` are buy-only. ``listed_after``
@@ -644,7 +648,7 @@ def search_listings(
 
     Args:
         listing_type: Listing market, either ``buy`` or ``lease``.
-        location: Place, address, or geocoder result being resolved.
+        location: City, ZIP code, neighborhood, or address fragment.
         property_type: Listing property type used to constrain the search.
         min_price: Inclusive minimum price filter.
         max_price: Inclusive maximum price filter.
@@ -661,16 +665,21 @@ def search_listings(
         page: One-based result page number.
         page_size: Listings per page, from 1 to 100; defaults to 10.
         area: Compatibility alias for the location search text.
+        city: Compatibility alias for the location search text.
 
     Returns:
         The matching listings and pagination metadata.
     """
-    if area is not None:
-        area = _optional_text(area, field_name="area")
-        location = _optional_text(location, field_name="location")
-        if location and area and location.casefold() != area.casefold():
-            raise ValueError("location and area must match when both are supplied.")
-        location = location or area
+    location = _optional_text(location, field_name="location")
+    location_field = "location"
+    for field, value in (("area", area), ("city", city)):
+        alias = _optional_text(value, field_name=field)
+        if alias is None:
+            continue
+        if location is None:
+            location, location_field = alias, field
+        elif location.casefold() != alias.casefold():
+            raise ValueError(f"{location_field} and {field} must match when both are supplied.")
 
     return search_listings_in_database(
         DEFAULT_DB_PATH,
