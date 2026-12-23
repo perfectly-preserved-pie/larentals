@@ -29,6 +29,8 @@ This file documents the upstream sources and builders for the artifacts below.
 
 https://data.lacounty.gov/datasets/lacounty::farmers-markets/about
 
+The map snapshot uses the county's [Farmers Markets GIS layer](https://public.gis.lacounty.gov/public/rest/services/LACounty_Dynamic/LMS_Data_Public/MapServer/40), queried as WGS 84 GeoJSON.
+
 ## LA City Rent Stabilization Ordinance (RSO) lookup
 
 Preferred local artifact:
@@ -43,15 +45,16 @@ Preferred local artifact:
 
 ## Schools
 
-https://lab.data.ca.gov/dataset/california-public-schools-2024-25
+https://lab.data.ca.gov/dataset/california-public-schools-2025-26
 
 Preferred local artifacts:
 
-- `california_public_schools_2024_25.gpkg`
+- `california_public_schools_2025_26.gpkg`
 - `schools_socal.geojson`
 - Build both with `uv run build-school-layer-geojson`
 - Source of truth is the official California Open Data GeoPackage download
 - Final GeoJSON is clipped to Southern California and reduced to the fields used by the map layer and popup
+- Listing schools and districts are refreshed with `uv run enrich-schools` using the same school GeoPackage and the [2025–26 school district boundaries](https://lab.data.ca.gov/dataset/california-school-district-areas-2025-26).
 
 ## Breakfast Burritos
 
@@ -68,6 +71,8 @@ Derived GeoJSON:
 ## Oil & Gas Wells
 
 https://egis-lacounty.hub.arcgis.com/datasets/lacounty::oil-and-gas-wells/about
+
+The map uses the county's [Oil Gas Wells LA County GIS layer](https://services.arcgis.com/RmCCgQtiZLDCtblq/ArcGIS/rest/services/Oil_Gas_Wells_LA_County/FeatureServer/0), queried as WGS 84 GeoJSON in pages. Check the full feature count before replacing the snapshot.
 
 ## CPUC Broadband Availability
 
@@ -105,7 +110,8 @@ https://data.santamonica.gov/dataset/active-business-licenses/resource/484fe63d-
 Derived GeoJSON:
 
 - `supermarkets_and_grocery_stores.geojson`
-- Built from `Listing_of_Active_Businesses_20260321.csv`
+- The current snapshot uses the December 16, 2026 revision of LA's active businesses dataset.
+- To rebuild, pass a city CSV export to `uv run build-supermarkets-geojson --input /path/to/export.csv`. For a filtered Socrata API export, use the city's display column names in the header (for example, `LOCATION` for `location_1` and `LOCATION ACCOUNT #` for `location_account`).
 - Merged with Santa Monica active business licenses where `business_type = Grocery, Food Products`
 - Santa Monica addresses are geocoded at build time with cached Nominatim lookups
 - Filtered to NAICS `445100` and `445110`

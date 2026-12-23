@@ -11,14 +11,15 @@
     "min_lat": 32.0,
     "min_lon": -125.0
   },
-  "feature_count": 9577,
-  "generated_at": "2026-07-10T01:39:16.841414+00:00",
+  "feature_count": 12414,
+  "generated_at": "2026-12-23T16:14:31.368421+00:00",
   "output_path": "/home/straying/larentals/data/derived/layers/alpr_cameras.geojson.gz",
-  "source_feature_count": 113038,
+  "source_feature_count": 149418,
   "source_headers": {
-    "ETag": "W/\"218f3fdd55bce2f25d5901670e2f4b06\""
+    "Content-Length": "40086348",
+    "ETag": "\"145920aa2005d89099e54020f6373409\""
   },
-  "source_sha256": "f1b92032e67f276849e64df85ceae940b82a4b38efe2525e376b0dfde5e3632c",
+  "source_sha256": "25b3d6f62e73a53f4a29cc4b06c0e88416a96f6b5e62235bb6c36a20f27eac7f",
   "source_url": "https://data.dontgetflocked.com/cameras.geojson.gz",
   "title": "ALPR Cameras"
 }

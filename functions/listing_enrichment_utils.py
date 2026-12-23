@@ -31,12 +31,12 @@ REGION_BBOXES: dict[str, tuple[float, float, float, float] | None] = {
 }
 DEFAULT_CA_PUBLIC_SCHOOLS_GPKG_URL = (
     "https://gis.data.ca.gov/api/download/v1/items/"
-    "586424d4a1964277a2e0b73191da51bb/geoPackage?layers=0"
+    "0cab44bcfd9a44eb88197147e4d37e8b/geoPackage?layers=0"
 )
 DEFAULT_CA_PUBLIC_SCHOOLS_GPKG_PATH = CA_PUBLIC_SCHOOLS_GPKG_PATH
 DEFAULT_CA_SCHOOL_DISTRICTS_GEOJSON_URL = (
     "https://gis.data.ca.gov/api/download/v1/items/"
-    "b0e3b936426a47ce9d9a2e77e2bb86cc/geojson?layers=0"
+    "48870daecfe14c6ab376f6a673491914/geojson?layers=0"
 )
 DEFAULT_CA_SCHOOL_DISTRICTS_GEOJSON_PATH = CA_SCHOOL_DISTRICTS_GEOJSON_PATH
 

@@ -30,29 +30,23 @@
         U: "Unknown",
     };
 
-    const oilWellStatusColors = {
-        A: "active",
-        B: "buried",
-        I: "idle",
-        N: "new",
-        P: "plugged",
-        U: "unknown",
-    };
-
     /**
      * Build the status row value for an oil/gas well popup.
-     * Known source codes get readable labels and color classes; unfamiliar codes remain visible as text.
+     * The county now spells out statuses. Keep the same colors for the known
+     * labels and continue to interpret letter codes from older exports.
      *
      * @param {Record<string, unknown>} properties Feature properties for the well.
      * @returns {string} Styled status value.
      */
     function buildOilWellStatus(properties) {
-        const statusCode = getTrimmedString(properties.WellStatus);
-        const statusLabel = statusCode && oilWellStatusLabels[statusCode]
-            ? `${oilWellStatusLabels[statusCode]} (${statusCode})`
-            : (statusCode || "N/A");
-        const statusColorClass = statusCode && oilWellStatusColors[statusCode]
-            ? oilWellStatusColors[statusCode]
+        const rawStatus = getTrimmedString(properties.WellStatus);
+        const legacyLabel = Object.hasOwn(oilWellStatusLabels, rawStatus)
+            ? oilWellStatusLabels[rawStatus]
+            : null;
+        const status = legacyLabel || rawStatus;
+        const statusLabel = legacyLabel ? `${legacyLabel} (${rawStatus})` : (status || "N/A");
+        const statusColorClass = Object.values(oilWellStatusLabels).includes(status)
+            ? status.toLowerCase()
             : "unknown";
 
         return `<span class="additional-layer-popup__status additional-layer-popup__status--${statusColorClass}">${escapeHtml(statusLabel)}</span>`;
@@ -83,7 +77,8 @@
 
     /**
      * Build the detail rows rendered in an oil/gas well popup.
-     * An abandoned-date row appears only when that source field is present.
+     * The county feed supplies SpudDate and omits several dates from the older
+     * export. Include those dates when available.
      *
      * @param {Record<string, unknown>} properties Feature properties for the well.
      * @returns {{ label: string, value: string }[]} Popup rows for the feature.
@@ -109,20 +104,20 @@
             },
             {
                 label: "Start Date",
-                value: formatPopupDate(properties.SPUDDate),
+                value: formatPopupDate(properties.SpudDate || properties.SPUDDate),
             },
-            {
+            !isBlankValue(properties.Completion) ? {
                 label: "Completion Date",
                 value: formatPopupDate(properties.Completion),
-            },
+            } : null,
             !isBlankValue(properties.AbandonedD) ? {
                 label: "Abandoned Date",
                 value: formatPopupDate(properties.AbandonedD),
             } : null,
-            {
+            !isBlankValue(properties.LatestUpdate) ? {
                 label: "Latest Update",
                 value: formatPopupDate(properties.LatestUpdate),
-            },
+            } : null,
             {
                 label: "Well Status",
                 value: buildOilWellStatus(properties),
