@@ -30,6 +30,17 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
+      - name: Read project version
+        id: project_version
+        run: |
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import tomllib
+
+          with open("pyproject.toml", "rb") as project_file:
+              version = tomllib.load(project_file)["project"]["version"]
+          print(f"version={version}")
+          PYTHON
+
       - name: Collect sitemap modification dates
         id: sitemap
         run: echo "lastmod=$(python3 scripts/sitemap_lastmod.py)" >> "$GITHUB_OUTPUT"
@@ -62,6 +73,8 @@ jobs:
           context: .
           build-args: |
             SITE_PAGE_LASTMOD=${{ steps.sitemap.outputs.lastmod }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.project_version.outputs.version }}
           # Note: tags has to be all lower-case
           tags: |
             strayingfromthepath/larentals:dev
