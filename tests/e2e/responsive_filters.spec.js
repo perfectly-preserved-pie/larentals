@@ -607,25 +607,33 @@ test("lease pet choices keep uncertain policies separate from confirmed permissi
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
   await waitForFilterState(page, "lease");
 
-  await expect(page.locator("#pets_radio")).toContainText("Allowed, confirmed");
-  await expect(page.locator("#pets_radio")).toContainText("Unclear or unlisted");
+  await expect(page.locator("#pets_radio")).toContainText("Pets allowed");
+  await expect(page.locator("#pets_radio")).toContainText("Policy unclear");
   const counts = {};
   let previousCount = await page.evaluate(() => window.larentals.responsiveFilters.appliedCounts.lease);
-  for (const choice of ["allowed", "possible", "unknown", "prohibited"]) {
-    await page.evaluate((value) => window.dash_clientside.set_props("pets_radio", { value }), choice);
+  const initialCount = previousCount;
+  for (const [choice, selected] of Object.entries({
+    allowed: ["allowed"], possible: ["allowed", "unknown"], unknown: ["unknown"], prohibited: ["prohibited"],
+  })) {
+    await page.evaluate((value) => window.dash_clientside.set_props("pets_radio", { value }), selected);
     await page.waitForFunction(
-      ({ value, previous }) => window.larentals.responsiveFilters.applied.lease.pets === value &&
+      ({ value, previous }) => JSON.stringify(window.larentals.responsiveFilters.applied.lease.pets) === JSON.stringify(value) &&
         window.larentals.responsiveFilters.appliedCounts.lease !== previous,
-      { value: choice, previous: previousCount },
+      { value: selected, previous: previousCount },
     );
     counts[choice] = await page.evaluate(() => window.larentals.responsiveFilters.appliedCounts.lease);
     previousCount = counts[choice];
   }
   expect(counts.allowed).toBeGreaterThan(0);
-  expect(counts.possible).toBeGreaterThan(counts.allowed);
+  expect(counts.possible).toBe(counts.allowed + counts.unknown);
   expect(counts.unknown).toBeGreaterThan(0);
   expect(counts.prohibited).toBeGreaterThan(0);
   await expect(page.locator("#lease-quick-pets")).toContainText("No pets");
+  await page.locator("#pets_radio input:checked").uncheck();
+  await page.waitForFunction((count) => {
+    const filters = window.larentals.responsiveFilters;
+    return filters.applied.lease.pets.length === 0 && filters.appliedCounts.lease === count;
+  }, initialCount);
   expect(errors).toEqual([]);
 });
 

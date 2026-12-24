@@ -250,7 +250,7 @@ class LeaseComponents(BaseClass):
             ("Monthly Rent", self._build_rental_price_filter(), "monthly_rent"),
             ("Home Type", self.create_subtype_checklist(), "subtypes"),
             ("Bedrooms", self._build_bedrooms_filter(), "bedrooms"),
-            ("Pet Policy", self.create_pets_radio_button(), "pet_policy"),
+            ("Pet Policy", self.create_pet_policy_checklist(), "pet_policy"),
             ("Bathrooms", self._build_bathrooms_filter(), "bathrooms"),
             (
                 "Amenities",
@@ -598,8 +598,8 @@ class LeaseComponents(BaseClass):
             ]
         )
 
-    def create_pets_radio_button(self) -> html.Div:
-        """Show confirmed and uncertain pet policies as separate choices.
+    def create_pet_policy_checklist(self) -> html.Div:
+        """Start with all listings and let renters include any combination of policies.
 
         A listing that omits pets or says ``Call`` can appear in the inclusive
         search without being presented as confirmed permission.
@@ -611,15 +611,21 @@ class LeaseComponents(BaseClass):
             [
                 html.Div(
                     [
-                        dcc.RadioItems(
+                        dmc.CheckboxGroup(
                             id="pets_radio",
-                            options=build_pet_policy_options(self.df["pet_policy"]),
-                            value="any",
-                            inputStyle={"marginRight": "4px", "marginLeft": "0px"},
-                            className="d-flex flex-column gap-1 mb-1",
+                            value=[],
+                            description="Select any that apply. Leave all unchecked to show all listings.",
+                            children=dmc.Stack(
+                                [
+                                    dmc.Checkbox(**option, size="md")
+                                    for option in build_pet_policy_options(self.df["pet_policy"])
+                                ],
+                                gap="sm",
+                                my="sm",
+                            ),
                         ),
                         dmc.Text(
-                            "Unclear includes blank, call-only, and restriction-only policies. Confirm with the listing office.",
+                            "For missing, conflicting or incomplete policies, check with the listing office.",
                             size="sm",
                             c="dimmed",
                         ),

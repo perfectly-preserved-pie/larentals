@@ -10,7 +10,7 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
          * @param {[number, number]} bedroomsRange - [minBedrooms, maxBedrooms]
          *
          * @param {[number, number]} bathroomsRange - [minBathrooms, maxBathrooms]
-         * @param {string} petPolicy - Any, confirmed, possible, unknown, or prohibited policy choice
+         * @param {string[]|string|boolean} petPolicy - Selected statuses or a legacy radio choice
          *
          * @param {[number, number]} sqftRange - [minSqft, maxSqft]
          * @param {boolean} sqftIncludeMissing - Whether to include listings with null/undefined sqft
@@ -250,7 +250,9 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
                 // An unreported or call-only rule remains uncertain, not allowed.
                 const petStatus = window.larentals.filters.petPolicyStatus(petPolicyValue);
                 let petPolicyFilter = true;
-                if (petPolicy === "allowed" || petPolicy === true) {
+                if (Array.isArray(petPolicy)) {
+                    petPolicyFilter = !petPolicy.length || petPolicy.includes(petStatus);
+                } else if (petPolicy === "allowed" || petPolicy === true) {
                     petPolicyFilter = petStatus === "allowed";
                 } else if (petPolicy === "possible") {
                     petPolicyFilter = petStatus !== "prohibited";

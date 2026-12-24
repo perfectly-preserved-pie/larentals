@@ -73,22 +73,22 @@ def pet_policy_status(raw: object) -> str:
 
 
 def build_pet_policy_options(values: Iterable[object]) -> list[dict[str, str]]:
-    """Show source-wide pet-policy counts without treating missing rules as permission.
+    """Count each listing once so renters can combine policy groups.
 
-    The inclusive choice keeps possible homes in view for pet owners; its count
-    combines explicit permission with listings that require a policy check.
+    Counts cover the full lease inventory, including ambiguous policies.
 
     Args:
         values: Pet-policy fields from all lease listings.
 
     Returns:
-        Radio choices with source-wide counts and stable filter values.
+        Checkbox labels and status keys shared with the map filter.
     """
     counts = Counter(pet_policy_status(value) for value in values)
     return [
-        {"label": f"Any pet status ({sum(counts.values()):,})", "value": "any"},
-        {"label": f"Allowed, confirmed ({counts['allowed']:,})", "value": "allowed"},
-        {"label": f"Allowed or unclear ({counts['allowed'] + counts['unknown']:,})", "value": "possible"},
-        {"label": f"Unclear or unlisted ({counts['unknown']:,})", "value": "unknown"},
-        {"label": f"Not allowed ({counts['prohibited']:,})", "value": "prohibited"},
+        {"label": f"{label} ({counts[key]:,})", "value": key}
+        for key, label in (
+            ("allowed", "Pets allowed"),
+            ("unknown", "Policy unclear"),
+            ("prohibited", "No pets allowed"),
+        )
     ]

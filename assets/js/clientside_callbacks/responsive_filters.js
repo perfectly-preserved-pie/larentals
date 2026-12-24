@@ -638,9 +638,9 @@
     const formatter = currency ? compactCurrency : function (number) { return String(number); };
     if (equal(value, defaults)) return label;
     const upperIsOpen = value[1] === null || value[1] === undefined || value[1] === "";
-    if (value[0] === defaults[0] && !upperIsOpen) return `${label} ≤ ${formatter(value[1])} ×`;
-    if (upperIsOpen) return `${label} ≥ ${formatter(value[0])} ×`;
-    return `${label} ${formatter(value[0])}–${formatter(value[1])} ×`;
+    if (value[0] === defaults[0] && !upperIsOpen) return `${label} ≤ ${formatter(value[1])} \u00D7`;
+    if (upperIsOpen) return `${label} ≥ ${formatter(value[0])} \u00D7`;
+    return `${label} ${formatter(value[0])}–${formatter(value[1])} \u00D7`;
   }
 
   /**
@@ -663,7 +663,7 @@
     if (active) {
       if (group === "location") {
         const location = locationText(state.locationText) || "Selected area";
-        text = `${location.length > 22 ? `${location.slice(0, 21)}…` : location} ×`;
+        text = `${location.length > 22 ? `${location.slice(0, 21)}…` : location} \u00D7`;
       } else if (group === "price") {
         text = rangeLabel(page === "lease" ? "Rent" : "Price", state.priceRange, defaults.priceRange, true);
       } else if (group === "bedrooms") {
@@ -677,7 +677,11 @@
           unknown: "Pet policy unknown",
           prohibited: "No pets",
         };
-        text = `${petLabels[state.pets] || "Pet policy"} ×`;
+        const policies = state.pets;
+        const label = Array.isArray(policies) && policies.length > 1
+          ? `${policies.length} pet policies`
+          : petLabels[policies] || "Pet policy";
+        text = `${label} \u00D7`;
       }
     }
 
