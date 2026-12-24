@@ -625,7 +625,7 @@ class LeaseComponents(BaseClass):
                             ),
                         ),
                         dmc.Text(
-                            "For missing, conflicting or incomplete policies, check with the listing office.",
+                            "For missing or unclear policies, check with the listing office.",
                             size="sm",
                             c="dimmed",
                         ),
