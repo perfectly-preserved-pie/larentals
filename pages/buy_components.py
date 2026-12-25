@@ -348,7 +348,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id="ppsqft_missing_switch",
-            include_missing_switch_label=f"Include unknown price per square foot ({self.df['ppsqft'].isna().sum():,})",
+            include_missing_switch_label=f"Include properties with an unknown price per square foot ({self.df['ppsqft'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -384,7 +384,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_suffix=" sq ft",
             include_missing_switch_id="sqft_missing_switch",
-            include_missing_switch_label=f"Include unknown square footage ({self.df['sqft'].isna().sum():,})",
+            include_missing_switch_label=f"Include properties with an unknown square footage ({self.df['sqft'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -442,7 +442,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_suffix=" sq ft",
             include_missing_switch_id="lot_size_missing_switch",
-            include_missing_switch_label=f"Include unknown lot size ({self.df['lot_size'].isna().sum():,})",
+            include_missing_switch_label=f"Include properties with an unknown lot size ({self.df['lot_size'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -479,7 +479,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id="hoa_fee_missing_switch",
-            include_missing_switch_label=f"Include unknown HOA fee ({self.df['hoa_fee'].isna().sum():,})",
+            include_missing_switch_label=f"Include properties with an unknown HOA fee ({self.df['hoa_fee'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
             step=step_value,
             header_children=[

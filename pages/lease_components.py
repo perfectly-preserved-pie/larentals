@@ -273,7 +273,7 @@ class LeaseComponents(BaseClass):
                         column="key_deposit",
                         slider_id="key_deposit_slider",
                         switch_id="key_deposit_missing_switch",
-                        switch_label="Include unreported key deposits",
+                        switch_label="Include listings with no key deposit reported (different from $0)",
                         dynamic_index="key_deposit",
                         component_id="key_deposit_div",
                     ),
@@ -282,7 +282,7 @@ class LeaseComponents(BaseClass):
                         column="other_deposit",
                         slider_id="other_deposit_slider",
                         switch_id="other_deposit_missing_switch",
-                        switch_label="Include unreported other deposits",
+                        switch_label="Include listings with no other deposit reported (different from $0)",
                         dynamic_index="other_deposit",
                         component_id="other_deposit_div",
                     ),
@@ -291,7 +291,7 @@ class LeaseComponents(BaseClass):
                         column="pet_deposit",
                         slider_id="pet_deposit_slider",
                         switch_id="pet_deposit_missing_switch",
-                        switch_label="Include unreported pet deposits",
+                        switch_label="Include listings with no pet deposit reported (different from $0)",
                         dynamic_index="pet_deposit",
                         component_id="pet_deposit_div",
                     ),
@@ -300,7 +300,7 @@ class LeaseComponents(BaseClass):
                         column="security_deposit",
                         slider_id="security_deposit_slider",
                         switch_id="security_deposit_missing_switch",
-                        switch_label="Include unreported security deposits",
+                        switch_label="Include listings with no security deposit reported (different from $0)",
                         dynamic_index="security_deposit",
                         component_id="security_deposit_div",
                     ),
@@ -457,7 +457,7 @@ class LeaseComponents(BaseClass):
             step=1,
             marks=bounds.marks(),
             include_missing_switch_id="garage_missing_switch",
-            include_missing_switch_label=f"Include unreported parking ({self.df['parking_spaces'].isna().sum():,})",
+            include_missing_switch_label=f"Include listings with no parking count reported (different from 0 spaces) ({self.df['parking_spaces'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -486,7 +486,7 @@ class LeaseComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id="ppsqft_missing_switch",
-            include_missing_switch_label=f"Include unknown price per square foot ({self.df['ppsqft'].isna().sum():,})",
+            include_missing_switch_label=f"Include properties with an unknown price per square foot ({self.df['ppsqft'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -522,7 +522,7 @@ class LeaseComponents(BaseClass):
             show_exact_inputs=True,
             input_suffix=" sq ft",
             include_missing_switch_id="sqft_missing_switch",
-            include_missing_switch_label=f"Include unknown square footage ({self.df['sqft'].isna().sum():,})",
+            include_missing_switch_label=f"Include properties with an unknown square footage ({self.df['sqft'].isna().sum():,})",
             switch_style={"marginTop": "15px"},
             container_style={"marginBottom": "10px"},
         )
@@ -708,7 +708,7 @@ class LeaseComponents(BaseClass):
                 rental_terms_checklist,
                 dmc.Switch(
                     id="terms_missing_switch",
-                    label=f"Include unknown rental terms ({terms.eq('').sum():,})",
+                    label=f"Include properties with an unknown rental term ({terms.eq('').sum():,})",
                     checked=True,
                     size="sm",
                     color="teal",
@@ -764,7 +764,7 @@ class LeaseComponents(BaseClass):
                 ),
                 dmc.Switch(
                     id="furnished_missing_switch",
-                    label=f"Include unknown furnishing status ({missing.sum():,})",
+                    label=f"Include properties with an unknown furnished status ({missing.sum():,})",
                     checked=True,
                     size="sm",
                     color="teal",
@@ -813,7 +813,7 @@ class LeaseComponents(BaseClass):
                 ),
                 dmc.Switch(
                     id="laundry_missing_switch",
-                    label=f"Include unknown laundry ({counts.get('Unknown', 0):,})",
+                    label=f"Include properties with unknown laundry information ({counts.get('Unknown', 0):,})",
                     checked=True,
                     size="sm",
                     color="teal",

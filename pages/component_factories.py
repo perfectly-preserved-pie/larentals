@@ -484,7 +484,7 @@ def build_isp_speed_components(max_download: float, max_upload: float, missing_c
             ),
             dmc.Switch(
                 id="isp_speed_missing_switch",
-                label="Include unknown ISP speeds" + (f" ({missing_count:,})" if missing_count is not None else ""),
+                label="Include properties with an unknown ISP speed" + (f" ({missing_count:,})" if missing_count is not None else ""),
                 checked=True,
                 size="sm",
                 color="teal",
@@ -1499,7 +1499,7 @@ def build_listed_date_filter(
                     html.Div(
                         [
                             html.H6(
-                                html.Em("Listed within"),
+                                html.Em("I want to see listings posted in the last..."),
                                 style={"marginBottom": "5px"},
                             ),
                             dcc.RadioItems(
@@ -1522,7 +1522,7 @@ def build_listed_date_filter(
                     ),
                     dmc.Switch(
                         id="listed_date_missing_switch",
-                        label=f"Include unknown listing dates ({dates.isna().sum():,})",
+                        label=f"Include properties with an unknown listed date ({dates.isna().sum():,})",
                         checked=True,
                         size="sm",
                         color="teal",
@@ -1570,7 +1570,7 @@ def build_year_built_filter(
         component_id=component_id,
         dynamic_id=dynamic_id,
         include_missing_switch_id="yrbuilt_missing_switch",
-        include_missing_switch_label=f"Include unknown year built ({missing_years:,})",
+        include_missing_switch_label=f"Include properties with an unknown year built ({missing_years:,})",
         marks={int(year): str(int(year)) for year in marks_range},
         container_style={"marginBottom": "10px"},
     )
