@@ -1,3 +1,5 @@
+from collections import Counter
+
 from dash import dcc, html
 import dash_mantine_components as dmc
 import numpy as np
@@ -29,7 +31,7 @@ from .component_models import FilterSection, PageConfig, PageParts
 from .filter_options import build_home_type_options, build_pet_policy_options
 from .responsive_filter_ui import build_map_filter_toolbar, build_mobile_price_legend
 from functions.distribution import attach_distribution
-from functions.rso import add_rso_status_to_listing_geojson
+from functions.rso import add_rso_status_to_listing_geojson, listing_rso_statuses
 
 
 class LeaseComponents(BaseClass):
@@ -271,7 +273,7 @@ class LeaseComponents(BaseClass):
                         column="key_deposit",
                         slider_id="key_deposit_slider",
                         switch_id="key_deposit_missing_switch",
-                        switch_label="Include listings with no key deposit reported (different from $0)",
+                        switch_label="Include unreported key deposits",
                         dynamic_index="key_deposit",
                         component_id="key_deposit_div",
                     ),
@@ -280,7 +282,7 @@ class LeaseComponents(BaseClass):
                         column="other_deposit",
                         slider_id="other_deposit_slider",
                         switch_id="other_deposit_missing_switch",
-                        switch_label="Include listings with no other deposit reported (different from $0)",
+                        switch_label="Include unreported other deposits",
                         dynamic_index="other_deposit",
                         component_id="other_deposit_div",
                     ),
@@ -289,7 +291,7 @@ class LeaseComponents(BaseClass):
                         column="pet_deposit",
                         slider_id="pet_deposit_slider",
                         switch_id="pet_deposit_missing_switch",
-                        switch_label="Include listings with no pet deposit reported (different from $0)",
+                        switch_label="Include unreported pet deposits",
                         dynamic_index="pet_deposit",
                         component_id="pet_deposit_div",
                     ),
@@ -298,7 +300,7 @@ class LeaseComponents(BaseClass):
                         column="security_deposit",
                         slider_id="security_deposit_slider",
                         switch_id="security_deposit_missing_switch",
-                        switch_label="Include listings with no security deposit reported (different from $0)",
+                        switch_label="Include unreported security deposits",
                         dynamic_index="security_deposit",
                         component_id="security_deposit_div",
                     ),
@@ -312,6 +314,7 @@ class LeaseComponents(BaseClass):
                 build_isp_speed_components(
                     max_download=self._safe_speed_max("best_dn"),
                     max_upload=self._safe_speed_max("best_up"),
+                    missing_count=self.df[["best_dn", "best_up"]].isna().any(axis=1).sum(),
                 ),
                 "isp_speed",
             ),
@@ -324,11 +327,12 @@ class LeaseComponents(BaseClass):
     def create_rent_control_filter(self) -> html.Div:
         """Let renters combine property coverage statuses in one search.
 
-        An empty group includes unmatched addresses and listings outside LA.
+        Count the same property statuses as the map, including unmatched addresses and listings outside LA.
 
         Returns:
             A checkbox group with guidance for properties with mixed coverage.
         """
+        counts = Counter(listing_rso_statuses(self.df["full_street_address"]))
         return html.Div(
             [
                 dmc.CheckboxGroup(
@@ -337,13 +341,12 @@ class LeaseComponents(BaseClass):
                     description="City of Los Angeles only. Leave all unchecked to show all listings.",
                     children=dmc.Stack(
                         [
-                            dmc.Checkbox(label="All units covered", value="all", size="md"),
-                            dmc.Checkbox(label="Some units covered", value="some", size="md"),
-                            dmc.Checkbox(
-                                label="Coverage unknown or outside LA city limits",
-                                value="unknown",
-                                size="md",
-                            ),
+                            dmc.Checkbox(label=f"{label} ({counts[key]:,})", value=key, size="md")
+                            for key, label in (
+                                ("all", "All units covered"),
+                                ("some", "Some units covered"),
+                                ("unknown", "Coverage unknown or outside LA city limits"),
+                            )
                         ],
                         gap="sm",
                         my="sm",
@@ -454,7 +457,7 @@ class LeaseComponents(BaseClass):
             step=1,
             marks=bounds.marks(),
             include_missing_switch_id="garage_missing_switch",
-            include_missing_switch_label="Include listings with no parking count reported (different from 0 spaces)",
+            include_missing_switch_label=f"Include unreported parking ({self.df['parking_spaces'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -483,7 +486,7 @@ class LeaseComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id="ppsqft_missing_switch",
-            include_missing_switch_label="Include properties with an unknown price per square foot",
+            include_missing_switch_label=f"Include unknown price per square foot ({self.df['ppsqft'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -519,7 +522,7 @@ class LeaseComponents(BaseClass):
             show_exact_inputs=True,
             input_suffix=" sq ft",
             include_missing_switch_id="sqft_missing_switch",
-            include_missing_switch_label="Include properties with an unknown square footage",
+            include_missing_switch_label=f"Include unknown square footage ({self.df['sqft'].isna().sum():,})",
             switch_style={"marginTop": "15px"},
             container_style={"marginBottom": "10px"},
         )
@@ -569,7 +572,7 @@ class LeaseComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id=switch_id,
-            include_missing_switch_label=switch_label,
+            include_missing_switch_label=f"{switch_label} ({self.df[column].isna().sum():,})",
             container_style={"marginBottom": "10px"},
             header_children=[
                 html.H5(title, style={"display": "inline-block", "marginRight": "10px"}),
@@ -644,28 +647,18 @@ class LeaseComponents(BaseClass):
     def create_rental_terms_checklist(self) -> html.Div:
         """Build the rental-terms chip selector and unknown switch.
 
-        Terms can have several values on one listing. The separate unknown
-        switch lets people include listings whose source omitted the lease
-        term.
+        Count each term once per listing. A listing offering multiple terms
+        contributes to each applicable option.
 
         Returns:
             A rental-terms filter ``Div``.
         """
-        if isinstance(self.df["terms"].dtype, pd.CategoricalDtype):
-            if "Unknown" not in self.df["terms"].cat.categories:
-                self.df["terms"] = self.df["terms"].cat.add_categories("Unknown")
-
-        terms_series = self.df["terms"].fillna("Unknown")
-        unique_terms = pd.Series(
-            [
-                term.strip()
-                for sublist in terms_series.str.split(",")
-                if sublist
-                for term in sublist
-                if term and term.strip()
-            ]
-        ).unique()
-        unique_terms = sorted([term for term in unique_terms if term != "Unknown"])
+        terms = self.df["terms"].fillna("").str.strip()
+        counts = Counter(
+            term
+            for raw in terms
+            for term in {part.strip() for part in raw.split(",")} - {"", "Unknown"}
+        )
 
         term_abbreviations = {
             "12M": "12 Months",
@@ -683,15 +676,14 @@ class LeaseComponents(BaseClass):
             "VR": "Vacation Rental",
             "WK": "Week-to-Week",
         }
-        terms = {key: term_abbreviations.get(key, key) for key in unique_terms}
 
         rental_terms_checklist = html.Div(
             dcc.Dropdown(
                 id="terms_checklist",
                 multi=True,
                 options=[
-                    {"label": f"{terms[term]} ({term})", "value": term}
-                    for term in unique_terms
+                    {"label": f"{term_abbreviations.get(term, term)} ({count:,})", "value": term}
+                    for term, count in sorted(counts.items())
                 ],
                 value=[],
                 placeholder="Any rental term",
@@ -716,7 +708,7 @@ class LeaseComponents(BaseClass):
                 rental_terms_checklist,
                 dmc.Switch(
                     id="terms_missing_switch",
-                    label="Include properties with an unknown rental term",
+                    label=f"Include unknown rental terms ({terms.eq('').sum():,})",
                     checked=True,
                     size="sm",
                     color="teal",
@@ -730,11 +722,14 @@ class LeaseComponents(BaseClass):
     def create_furnished_checklist(self) -> html.Div:
         """Build the furnished-status filter.
 
-        Multiple furnishing labels can be selected because listing sources use overlapping categories.
+        Count Both under the same combined label used by the client filter.
 
         Returns:
             A furnished filter ``Div``.
         """
+        furnished = self.df["furnished"].replace({"Both": "Furnished Or Unfurnished"})
+        counts = furnished.value_counts()
+        missing = furnished.isna() | furnished.isin(["", "Unknown"])
         furnished_options = [
             "Furnished Or Unfurnished",
             "Furnished",
@@ -749,7 +744,7 @@ class LeaseComponents(BaseClass):
                     id="furnished_checklist",
                     multi=True,
                     options=[
-                        {"label": label, "value": label}
+                        {"label": f"{label} ({counts.get(label, 0):,})", "value": label}
                         for label in furnished_options
                     ],
                     value=[],
@@ -769,7 +764,7 @@ class LeaseComponents(BaseClass):
                 ),
                 dmc.Switch(
                     id="furnished_missing_switch",
-                    label="Include properties with an unknown furnished status",
+                    label=f"Include unknown furnishing status ({missing.sum():,})",
                     checked=True,
                     size="sm",
                     color="teal",
@@ -782,18 +777,14 @@ class LeaseComponents(BaseClass):
     def create_laundry_checklist(self) -> html.Div:
         """Build the laundry-category filter.
 
-        Laundry source values are bucketed first so the UI does not expose
+        Count the normalized laundry categories so the UI does not expose
         inconsistent provider wording. These controls live under Amenities;
         their existing IDs keep client filtering and reset behavior intact.
 
         Returns:
             A laundry filter ``Div``.
         """
-        laundry_options = [
-            category
-            for category in sorted(self.df["laundry"].fillna("Unknown").unique())
-            if category != "Unknown"
-        ]
+        counts = self.df["laundry"].fillna("Unknown").value_counts()
 
         return html.Div(
             [
@@ -801,8 +792,9 @@ class LeaseComponents(BaseClass):
                     id="laundry_checklist",
                     multi=True,
                     options=[
-                        {"label": category, "value": category}
-                        for category in laundry_options
+                        {"label": f"{category} ({count:,})", "value": category}
+                        for category, count in sorted(counts.items())
+                        if category != "Unknown" and count
                     ],
                     value=[],
                     placeholder="Any laundry setup",
@@ -821,7 +813,7 @@ class LeaseComponents(BaseClass):
                 ),
                 dmc.Switch(
                     id="laundry_missing_switch",
-                    label="Include properties with unknown laundry information",
+                    label=f"Include unknown laundry ({counts.get('Unknown', 0):,})",
                     checked=True,
                     size="sm",
                     color="teal",
@@ -840,6 +832,7 @@ class LeaseComponents(BaseClass):
             A listed-date filter ``Div``.
         """
         return build_listed_date_filter(
+            listed_dates=self.df["listed_date"],
             earliest_date=self.earliest_date,
             dynamic_id=self.dynamic_output_id("listed_date"),
             datepicker_id="listed_date_datepicker_lease",
@@ -855,6 +848,7 @@ class LeaseComponents(BaseClass):
             A year-built filter ``Div``.
         """
         return build_year_built_filter(
+            missing_years=self.df["year_built"].isna().sum(),
             min_year=int(self.df["year_built"].min()),
             max_year=int(self.df["year_built"].max()),
             dynamic_id=self.dynamic_output_id("year_built"),

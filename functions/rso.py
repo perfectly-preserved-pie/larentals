@@ -14,6 +14,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Iterable, Iterator
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, TypedDict
@@ -281,23 +282,35 @@ def add_rso_status_to_listing_geojson(payload: dict[str, Any]) -> dict[str, Any]
     if not isinstance(features, list):
         return payload
 
+    listings = [
+        feature["properties"] for feature in features
+        if isinstance(feature, dict) and isinstance(feature.get("properties"), dict)
+    ]
+    addresses = (properties.get("full_street_address") for properties in listings)
+    for properties, status in zip(listings, listing_rso_statuses(addresses), strict=True):
+        properties["rent_control_status"] = status
+    return payload
+
+
+def listing_rso_statuses(addresses: Iterable[object]) -> Iterator[str]:
+    """Use the same inventory snapshot for filter totals and map statuses.
+
+    Yield one status per listing, even when multiple units share an address.
+    Missing inventory leaves every listing in the unknown group.
+    """
     try:
         mtime_ns = RSO_PROPERTY_LOOKUP_PATH.stat().st_mtime_ns
         address_index = _load_lookup(str(RSO_PROPERTY_LOOKUP_PATH), mtime_ns).get("records") or {}
     except OSError:
         address_index = {}
 
-    for feature in features:
-        properties = feature.get("properties") if isinstance(feature, dict) else None
-        if not isinstance(properties, dict):
-            continue
-        record = address_index.get(_normalize_address(properties.get("full_street_address")))
-        properties["rent_control_status"] = (
+    for address in addresses:
+        record = address_index.get(_normalize_address(address))
+        yield (
             _coverage_from_counts(_parse_int(record.get("rso_units")), str(record.get("unit_range") or ""))
             if isinstance(record, dict)
             else "unknown"
         )
-    return payload
 
 
 def _powerbi_headers(request_id: str) -> dict[str, str]:

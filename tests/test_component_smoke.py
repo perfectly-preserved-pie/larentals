@@ -290,6 +290,27 @@ class ComponentsSmokeTest(unittest.TestCase):
         self.assertIsNotNone(components.user_options_card)
         self.assertIsNotNone(components.map_card)
 
+    def test_filter_counts_follow_listing_categories(self) -> None:
+        """Count a repeated term once and map combined furnishing to the visible option.
+
+        Options keep their original filter keys even when the displayed labels
+        use a longer name or group multiple representations of missing data.
+        """
+        lease = LeaseComponents.__new__(LeaseComponents)
+        lease.page_type = "lease"
+        lease.df = pd.DataFrame({"terms": ["12M, 12M, MO", "12M", None], "furnished": ["Both", "Both", "Unknown"]})
+        terms = lease.create_rental_terms_checklist().children[0].children
+        self.assertEqual(terms.options[0], {"label": "12 Months (2)", "value": "12M"})
+        self.assertEqual(terms.options[1], {"label": "Month-to-Month (1)", "value": "MO"})
+        furnished = lease.create_furnished_checklist().children[0]
+        self.assertEqual(furnished.options[0]["label"], "Furnished Or Unfurnished (2)")
+
+        buy = BuyComponents.__new__(BuyComponents)
+        buy.page_type = "buy"
+        buy.df = pd.DataFrame({"hoa_fee_frequency": ["Monthly", None, "<NA>", ""]})
+        group = buy.create_hoa_fee_frequency_checklist().children
+        self.assertEqual([box.label for box in group.children.children], ["N/A (3)", "Monthly (1)"])
+
     def test_lease_components_build_core_cards(self) -> None:
         """Verify that lease components build core cards.
 

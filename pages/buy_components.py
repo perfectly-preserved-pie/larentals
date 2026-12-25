@@ -237,6 +237,7 @@ class BuyComponents(BaseClass):
                 build_isp_speed_components(
                     max_download=self._safe_speed_max("best_dn"),
                     max_upload=self._safe_speed_max("best_up"),
+                    missing_count=self.df[["best_dn", "best_up"]].isna().any(axis=1).sum(),
                 ),
                 "isp_speed",
             ),
@@ -347,7 +348,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id="ppsqft_missing_switch",
-            include_missing_switch_label="Include properties with an unknown price per square foot",
+            include_missing_switch_label=f"Include unknown price per square foot ({self.df['ppsqft'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -383,7 +384,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_suffix=" sq ft",
             include_missing_switch_id="sqft_missing_switch",
-            include_missing_switch_label="Include properties with an unknown square footage",
+            include_missing_switch_label=f"Include unknown square footage ({self.df['sqft'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -441,7 +442,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_suffix=" sq ft",
             include_missing_switch_id="lot_size_missing_switch",
-            include_missing_switch_label="Include properties with an unknown lot size",
+            include_missing_switch_label=f"Include unknown lot size ({self.df['lot_size'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
         )
 
@@ -478,7 +479,7 @@ class BuyComponents(BaseClass):
             show_exact_inputs=True,
             input_prefix="$",
             include_missing_switch_id="hoa_fee_missing_switch",
-            include_missing_switch_label="Include properties with an unknown HOA fee",
+            include_missing_switch_label=f"Include unknown HOA fee ({self.df['hoa_fee'].isna().sum():,})",
             container_style={"marginBottom": "10px"},
             step=step_value,
             header_children=[
@@ -492,11 +493,13 @@ class BuyComponents(BaseClass):
     def create_hoa_fee_frequency_checklist(self) -> html.Div:
         """Build the HOA-frequency filter.
 
-        Frequency is a separate filter because equal HOA amounts mean different costs when billed on different schedules.
+        Count missing schedules under N/A to match the purchase map filter.
 
         Returns:
             An HOA-frequency filter ``Div``.
         """
+        frequencies = self.df["hoa_fee_frequency"].fillna("N/A").replace({"": "N/A", "<NA>": "N/A"})
+        counts = frequencies.value_counts()
         hoa_fee_frequency_options = ["N/A", "Monthly"]
 
         return html.Div(
@@ -506,7 +509,7 @@ class BuyComponents(BaseClass):
                 children=dmc.Group(
                     [
                         dmc.Checkbox(
-                            label=label,
+                            label=f"{label} ({counts.get(label, 0):,})",
                             value=label,
                             size="sm",
                             color="teal",
@@ -529,6 +532,7 @@ class BuyComponents(BaseClass):
             A listed-date filter ``Div``.
         """
         return build_listed_date_filter(
+            listed_dates=self.df["listed_date"],
             earliest_date=self.earliest_date,
             dynamic_id=self.dynamic_output_id("listed_date"),
             datepicker_id="listed_date_datepicker_buy",
@@ -544,6 +548,7 @@ class BuyComponents(BaseClass):
             A year-built filter ``Div``.
         """
         return build_year_built_filter(
+            missing_years=self.df["year_built"].isna().sum(),
             min_year=int(self.df["year_built"].min()),
             max_year=int(self.df["year_built"].max()),
             dynamic_id=self.dynamic_output_id("year_built"),

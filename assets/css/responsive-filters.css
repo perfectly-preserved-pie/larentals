@@ -72,6 +72,19 @@
 
 /* Keep the calendar in the scrollable filter flow. A floating two-month
    popup can extend behind the map or the mobile sheet footer. */
+.filter-count-note {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--site-muted);
+  font-size: 0.875rem;
+}
+
+.listed-date-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  row-gap: 6px;
+}
+
 .listed-date-filter {
   font-size: 16px;
 }

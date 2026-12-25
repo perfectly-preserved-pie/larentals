@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 import math
 import re
 from typing import Any, Mapping
@@ -430,15 +430,16 @@ def build_range_filter(
     )
 
 
-def build_isp_speed_components(max_download: float, max_upload: float) -> html.Div:
+def build_isp_speed_components(max_download: float, max_upload: float, missing_count: int | None = None) -> html.Div:
     """Build download and upload speed controls.
 
-    Both speed ranges use the same ISP enrichment fields, while the unknown-
-    data switch lets listings without measured service remain visible.
+    Count each listing once if either speed is missing because a single
+    switch controls both download and upload availability.
 
     Args:
         max_download: Upper bound for download speed.
         max_upload: Upper bound for upload speed.
+        missing_count: Number missing either speed, when inventory is available.
 
     Returns:
         A ``Div`` containing both ISP speed sliders.
@@ -483,7 +484,7 @@ def build_isp_speed_components(max_download: float, max_upload: float) -> html.D
             ),
             dmc.Switch(
                 id="isp_speed_missing_switch",
-                label="Include properties with an unknown ISP speed",
+                label="Include unknown ISP speeds" + (f" ({missing_count:,})" if missing_count is not None else ""),
                 checked=True,
                 size="sm",
                 color="teal",
@@ -1122,6 +1123,7 @@ def build_filter_card(
                 html.H2("Search filters", className="listing-filters__title"),
                 className="listing-filters__heading",
             ),
+            html.Small("Option counts include all listings before filters.", className="filter-count-note"),
             accordion,
         ],
         className="listing-filters",
@@ -1458,6 +1460,7 @@ def build_subtype_filter(
 
 def build_listed_date_filter(
     *,
+    listed_dates: pd.Series,
     earliest_date: date | str | None,
     dynamic_id: DashId,
     datepicker_id: str,
@@ -1465,10 +1468,11 @@ def build_listed_date_filter(
 ) -> html.Div:
     """Build the shared listed-date filter section.
 
-    Pair the date picker with a clear action and page-specific IDs so both
-    listing pages can use the same callback pattern.
+    Count dated listings using the same inclusive calendar windows as the
+    picker. Undated listings have a separate switch and count.
 
     Args:
+        listed_dates: Inventory dates before location and price filtering.
         earliest_date: Earliest date available in the dataset.
         dynamic_id: Pattern-matching id for the main content wrapper.
         datepicker_id: Id for the date picker component.
@@ -1478,6 +1482,14 @@ def build_listed_date_filter(
         A listed-date filter ``Div``.
     """
     today = date.today()
+    dates = listed_dates.dt.normalize()
+    through_today = dates.le(pd.Timestamp(today))
+    options = []
+    for label, days in (("2 Weeks", 14), ("1 Month", 30), ("3 Months", 90), ("All Time", 0)):
+        matches = through_today.copy()
+        if days:
+            matches &= dates.ge(pd.Timestamp(today - timedelta(days=days)))
+        options.append({"label": f"{label} ({matches.sum():,})", "value": days})
 
     return html.Div(
         [
@@ -1487,23 +1499,15 @@ def build_listed_date_filter(
                     html.Div(
                         [
                             html.H6(
-                                html.Em("I want to see listings posted in the last..."),
+                                html.Em("Listed within"),
                                 style={"marginBottom": "5px"},
                             ),
                             dcc.RadioItems(
                                 id="listed_time_range_radio",
-                                options=[
-                                    {"label": "2 Weeks", "value": 14},
-                                    {"label": "1 Month", "value": 30},
-                                    {"label": "3 Months", "value": 90},
-                                    {"label": "All Time", "value": 0},
-                                ],
+                                options=options,
+                                className="listed-date-presets",
                                 value=0,
-                                inline=True,
-                                labelStyle={
-                                    "fontSize": "0.8rem",
-                                    "marginRight": "10px",
-                                },
+                                labelStyle={"fontSize": "0.8rem"},
                             ),
                         ],
                         style={"marginBottom": "5px"},
@@ -1518,7 +1522,7 @@ def build_listed_date_filter(
                     ),
                     dmc.Switch(
                         id="listed_date_missing_switch",
-                        label="Include properties with an unknown listed date",
+                        label=f"Include unknown listing dates ({dates.isna().sum():,})",
                         checked=True,
                         size="sm",
                         color="teal",
@@ -1538,16 +1542,18 @@ def build_year_built_filter(
     *,
     min_year: int,
     max_year: int,
+    missing_years: int,
     dynamic_id: DashId,
     component_id: str,
 ) -> html.Div:
     """Build the shared year-built slider section.
 
-    The shared control gives both pages the same range and missing-year behavior.
+    Keep undated properties visible in the count even when the slider spans every known year.
 
     Args:
         min_year: Minimum year in the dataset.
         max_year: Maximum year in the dataset.
+        missing_years: Listings with no reported construction year.
         dynamic_id: Pattern-matching id for the slider wrapper.
         component_id: Outer container id.
 
@@ -1564,7 +1570,7 @@ def build_year_built_filter(
         component_id=component_id,
         dynamic_id=dynamic_id,
         include_missing_switch_id="yrbuilt_missing_switch",
-        include_missing_switch_label="Include properties with an unknown year built",
+        include_missing_switch_label=f"Include unknown year built ({missing_years:,})",
         marks={int(year): str(int(year)) for year in marks_range},
         container_style={"marginBottom": "10px"},
     )
