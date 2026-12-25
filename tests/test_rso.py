@@ -89,4 +89,7 @@ def test_lookup_reports_all_or_some_coverage_conservatively(tmp_path: Path) -> N
 
     assert all_covered["coverage"] == "all"
     assert mixed["coverage"] == "some"
+    for count in (None, 0, ""):
+        record = {"rso_units": count, "unit_range": "2 units"}
+        assert rso._result_from_record(record)["coverage"] == "unknown"
     assert missing == rso._empty_result(data_available=True)

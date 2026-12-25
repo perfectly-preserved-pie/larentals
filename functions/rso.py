@@ -102,18 +102,21 @@ def _parse_int(value: object) -> int | None:
     return parsed if parsed >= 0 else None
 
 
-def _coverage_from_counts(rso_units: int, unit_range: str) -> str:
+def _coverage_from_counts(rso_units: int | None, unit_range: str) -> str:
     """Derive a conservative coverage status from LAHD's public fields.
 
-    The result stays conservative when property-level totals cannot prove an individual unit is covered.
+    Only a positive count establishes any coverage. To establish full coverage,
+    the count must reach the upper end of the reported property size.
 
     Args:
         rso_units: Number of rent-stabilized units reported for the property.
         unit_range: Source unit-range label used to determine RSO coverage.
 
     Returns:
-        The coverage from counts text.
+        Property status shared by the map filter and listing popup.
     """
+    if not rso_units or rso_units < 0:
+        return "unknown"
     numbers = [int(value) for value in re.findall(r"\d+", unit_range)]
     if len(numbers) == 1 and rso_units >= numbers[0]:
         return "all"
@@ -156,7 +159,7 @@ def _result_from_record(record: dict[str, Any]) -> RsoListingLookupResult:
     Returns:
         A normalized RSO lookup result built from the matched record.
     """
-    rso_units = _parse_int(record.get("rso_units")) or 0
+    rso_units = _parse_int(record.get("rso_units"))
     unit_range = str(record.get("unit_range") or "").strip()
     return {
         "data_available": True,
@@ -290,7 +293,7 @@ def add_rso_status_to_listing_geojson(payload: dict[str, Any]) -> dict[str, Any]
             continue
         record = address_index.get(_normalize_address(properties.get("full_street_address")))
         properties["rent_control_status"] = (
-            _coverage_from_counts(_parse_int(record.get("rso_units")) or 0, str(record.get("unit_range") or ""))
+            _coverage_from_counts(_parse_int(record.get("rso_units")), str(record.get("unit_range") or ""))
             if isinstance(record, dict)
             else "unknown"
         )

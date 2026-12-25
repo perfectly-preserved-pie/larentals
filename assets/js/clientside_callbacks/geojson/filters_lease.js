@@ -55,7 +55,7 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
          * @param {[number, number]} uploadSpeedRange - [minUpload, maxUpload]
          *
          * @param {boolean} speedIncludeMissing - Whether to include listings with missing ISP speeds
-         * @param {string} rentControlStatus - Selected LA City rent-control status
+         * @param {string[]|string} rentControlStatus - Selected statuses or a legacy single choice
          *
          * @param {number} priceUpperBound - Finite display maximum for the rent slider
          * @param {number} bedroomsUpperBound - Slider endpoint that represents bedrooms-or-more
@@ -448,11 +448,9 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
 
                 // 17) The LAHD inventory is property-level. `some` therefore
                 // means some units are covered, not necessarily this listing.
-                const rentControlFilter = (
-                    !rentControlStatus ||
-                    rentControlStatus === "any" ||
-                    rentControlStatusValue === rentControlStatus
-                );
+                const rentControlFilter = Array.isArray(rentControlStatus)
+                    ? !rentControlStatus.length || rentControlStatus.includes(rentControlStatusValue)
+                    : !rentControlStatus || rentControlStatus === "any" || rentControlStatusValue === rentControlStatus;
 
                 // 18) ZIP boundary filter (Census ZCTA)
                 let zipFilter = true;

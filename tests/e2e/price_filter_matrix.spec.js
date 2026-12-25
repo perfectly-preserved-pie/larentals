@@ -92,7 +92,7 @@ for (const key of ["lease", "buy"]) {
       ...(key === "lease" ? {
         pets: ["any", "allowed", "possible", "unknown", "prohibited"],
         terms: [[], ["12 Months"], ["Month To Month"]], furnished: [[], ["Unfurnished"], ["Furnished"]],
-        laundry: [[], ["In Unit"], ["Unknown"]], rentControl: ["any", "rso", "not_rso", "unknown"],
+        laundry: [[], ["In Unit"], ["Unknown"]], rentControl: [[], ["all"], ["some"], ["all", "some"], ["unknown"]],
       } : { hoaFrequency: [[], ["Monthly"], ["Annually"], ["N/A"]] }),
     };
     for (const [name, choices] of Object.entries(categories)) {

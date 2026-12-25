@@ -322,32 +322,37 @@ class LeaseComponents(BaseClass):
         ]
 
     def create_rent_control_filter(self) -> html.Div:
-        """Build the mutually exclusive LA City rent-control status filter.
+        """Let renters combine property coverage statuses in one search.
 
-        Radio choices are mutually exclusive because a property cannot be both covered and not covered for this filter.
+        An empty group includes unmatched addresses and listings outside LA.
 
         Returns:
-            A segmented control for the available coverage states.
+            A checkbox group with guidance for properties with mixed coverage.
         """
         return html.Div(
             [
+                dmc.CheckboxGroup(
+                    id="rent_control_status",
+                    value=[],
+                    description="City of Los Angeles only. Leave all unchecked to show all listings.",
+                    children=dmc.Stack(
+                        [
+                            dmc.Checkbox(label="All units covered", value="all", size="md"),
+                            dmc.Checkbox(label="Some units covered", value="some", size="md"),
+                            dmc.Checkbox(
+                                label="Coverage unknown or outside LA city limits",
+                                value="unknown",
+                                size="md",
+                            ),
+                        ],
+                        gap="sm",
+                        my="sm",
+                    ),
+                ),
                 dmc.Text(
-                    "Only applies to rentals in the City of Los Angeles.",
+                    "If only some units are covered, check whether the listed unit qualifies.",
                     size="sm",
                     c="dimmed",
-                    mb="xs",
-                ),
-                dmc.SegmentedControl(
-                    id="rent_control_status",
-                    value="any",
-                    data=[
-                        {"label": "Any", "value": "any"},
-                        {"label": "All units covered", "value": "all"},
-                        {"label": "Some units covered", "value": "some"},
-                        {"label": "Unknown", "value": "unknown"},
-                    ],
-                    orientation="vertical",
-                    fullWidth=True,
                 ),
             ]
         )

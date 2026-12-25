@@ -601,6 +601,30 @@ test("ISP slider tooltips stay clear of the next control", async ({ page }) => {
   );
 });
 
+test("rent control accepts either selected status and clears back to all listings", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = await collectPageErrors(page);
+  await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await waitForFilterState(page, "lease");
+  const group = page.locator("#rent_control_status");
+  await page.getByText("Rent Control", { exact: true }).first().click();
+  await expect(group.locator("input:checked")).toHaveCount(0);
+  const initial = await page.evaluate(() => window.larentals.responsiveFilters.appliedCounts.lease);
+  await group.getByText("All units covered").click();
+  await group.getByText("Some units covered").click();
+  await page.waitForFunction((total) => {
+    const filters = window.larentals.responsiveFilters;
+    return filters.applied.lease.rentControl.length === 2 && filters.appliedCounts.lease < total;
+  }, initial);
+  await group.getByText("All units covered").click();
+  await group.getByText("Some units covered").click();
+  await page.waitForFunction((total) => {
+    const filters = window.larentals.responsiveFilters;
+    return filters.applied.lease.rentControl.length === 0 && filters.appliedCounts.lease === total;
+  }, initial);
+  expect(errors).toEqual([]);
+});
+
 test("lease pet choices keep uncertain policies separate from confirmed permission", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = await collectPageErrors(page);

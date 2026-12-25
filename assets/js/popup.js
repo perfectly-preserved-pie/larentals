@@ -383,7 +383,7 @@
 
     /**
      * Format LAHD's property-level RSO inventory result without claiming a
-     * listing unit is covered when the property has mixed coverage.
+     * listing unit is covered when counts are missing or coverage is mixed.
      *
      * @param {unknown} summary Raw `rso_property_summary` payload.
      * @returns {string} Human-readable RSO status.
@@ -392,7 +392,7 @@
         if (!summary || typeof summary !== "object" || summary.data_available === false) {
             return "Not available";
         }
-        if (!summary.matched) {
+        if (!summary.matched || summary.coverage === "unknown") {
             return "Unknown";
         }
 

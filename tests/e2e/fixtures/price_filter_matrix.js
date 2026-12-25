@@ -24,7 +24,7 @@ function matrix(key) {
     petDepositRange: [0, null], petDepositMissing: true,
     keyDepositRange: [0, null], keyDepositMissing: true,
     otherDepositRange: [0, null], otherDepositMissing: true,
-    laundry: [], laundryMissing: true, rentControl: "any",
+    laundry: [], laundryMissing: true, rentControl: [],
     lotSizeRange: [0, null], lotSizeMissing: true,
     hoaRange: [0, null], hoaMissing: true, hoaFrequency: [],
   };
@@ -57,7 +57,7 @@ function matrix(key) {
     ["deposits", { securityRange: [0, 3000], petDepositRange: [0, 500], keyDepositRange: [0, 100],
       otherDepositRange: [0, 100], securityMissing: false, petDepositMissing: false,
       keyDepositMissing: false, otherDepositMissing: false }, { security_deposit: 4000 }],
-    ["rentControl", { rentControl: "rso" }, { rent_control_status: "not_rso" }],
+    ["rentControl", { rentControl: ["all", "some"] }, { rent_control_status: "unknown" }],
   );
   else groups.push(
     ["lotSize", { lotSizeRange: [1000, 10000], lotSizeMissing: false }, { lot_size: 500 }],
@@ -71,7 +71,7 @@ function matrix(key) {
     has_ac: "Yes", has_dishwasher: "Yes", laundry_category: "In Unit",
     pet_policy: "Yes", parking_spaces: 2, terms: "12 Months", furnished: "Unfurnished",
     security_deposit: 2000, pet_deposit: 200, key_deposit: 50, other_deposit: 50,
-    rent_control_status: "rso", lot_size: 5000, hoa_fee: 500, hoa_fee_frequency: "Monthly",
+    rent_control_status: "all", lot_size: 5000, hoa_fee: 500, hoa_fee_frequency: "Monthly",
   };
   const features = [];
   function add(id, patch, excludedBy = -1) {
