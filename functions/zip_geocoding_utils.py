@@ -3,7 +3,7 @@ from loguru import logger
 from pathlib import Path
 from shapely.geometry import Point, shape
 from typing import Any, Callable, Sequence, TypeAlias, TypedDict
-import bleach
+from functions.input_text import strip_markup
 import json
 import pandas as pd
 import re
@@ -505,7 +505,7 @@ def _save_place_cache(cache_path: Path, cache: PlaceCache) -> None:
 def sanitize_location_input(user_input: str) -> str:
     """Sanitize free-form location text before geocoding.
 
-    This keeps malformed or oversized user text from reaching the geocoder query path.
+    Collapse paragraph breaks to spaces so adjacent address components stay distinct.
 
     Args:
         user_input: The raw input string from the user.
@@ -515,11 +515,7 @@ def sanitize_location_input(user_input: str) -> str:
     """
     if not user_input:
         return ""
-    # Use bleach to clean the input
-    cleaned = bleach.clean(user_input, tags=[], attributes={}, strip=True)
-    # Collapse multiple spaces and trim
-    normalized = " ".join(cleaned.strip().split())
-    return normalized
+    return " ".join(strip_markup(user_input).split())
 
 
 def geocode_place_cached(

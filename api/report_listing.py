@@ -1,7 +1,7 @@
 import sqlite3
 from typing import Any
 
-import bleach
+from functions.input_text import strip_markup
 from flask import Response, abort, jsonify, request
 from functions.data_paths import LARENTALS_DB_PATH
 from functions.listing_report_utils import (
@@ -50,7 +50,7 @@ def register_report_listing_routes(
 
         Reject unknown report categories and oversized input before writing.
         Strip markup from free text so the stored report and server log contain
-        plain text.
+        plain text. Preserve paragraph boundaries in pasted reports.
 
         Returns:
             A JSON response and HTTP status code confirming persistence.
@@ -78,12 +78,7 @@ def register_report_listing_routes(
 
         listing_type = infer_listing_type_from_page_path(page_path)
 
-        sanitized_text = bleach.clean(
-            str(text_report or ""),
-            tags=[],
-            attributes={},
-            strip=True,
-        ).strip()
+        sanitized_text = strip_markup(str(text_report or "")).strip()
         if len(sanitized_text) > MAX_REPORT_TEXT_LENGTH:
             abort(400, "Report text is too long.")
 
