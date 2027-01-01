@@ -193,3 +193,21 @@ for (const market of ["lease", "buy"]) {
     }
   });
 }
+
+test("LAHD case rows survive tab switches and drawer reopening", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".results-row").first()).toBeVisible({ timeout: 30000 });
+  const drawer = page.locator("#lahd-records-drawer-content");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent("lahdrecordrequest", {
+      detail: { apn: "2004010015", requestedAt: Date.now() },
+    })));
+    await expect(drawer.getByRole("tab", { name: /Cases/ })).toHaveAttribute("aria-selected", "true");
+    await expect(drawer.locator(".ag-row:visible").first()).toBeVisible();
+    await drawer.getByRole("tab", { name: /Code Violations/ }).click();
+    await drawer.getByRole("tab", { name: /Cases/ }).click();
+    await expect(drawer.locator(".ag-row:visible").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  }
+});

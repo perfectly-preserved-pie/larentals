@@ -1422,7 +1422,7 @@ requires-dist = [
     { name = "dash-extensions", specifier = "~=2.0.6" },
     { name = "dash-iconify", specifier = ">=0.1.2" },
     { name = "dash-leaflet", specifier = "~=1.1.3" },
-    { name = "dash-mantine-components", specifier = ">=3.0,<3.2" },
+    { name = "dash-mantine-components", specifier = ">=3.1,<3.2" },
     { name = "flask", specifier = "~=3.1.3" },
     { name = "flask-compress", specifier = ">=1.26" },
     { name = "geopandas", specifier = ">=1.2.0,<1.3.0" },
